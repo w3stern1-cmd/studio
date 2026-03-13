@@ -147,11 +147,17 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
               <div className="flex bg-white/5 p-1 rounded-full">
                 <button 
                   onClick={() => setNewTx({...newTx, type: 'income'})}
-                  className={cn("flex-1 py-2 rounded-full text-sm font-medium transition-all", newTx.type === 'income' ? "bg-accent text-white" : "text-muted-foreground")}
+                  className={cn(
+                    "flex-1 py-2 rounded-full text-sm font-medium transition-all", 
+                    newTx.type === 'income' ? "bg-emerald-500 text-white" : "text-muted-foreground"
+                  )}
                 >Income</button>
                 <button 
                   onClick={() => setNewTx({...newTx, type: 'expense'})}
-                  className={cn("flex-1 py-2 rounded-full text-sm font-medium transition-all", newTx.type === 'expense' ? "bg-accent text-white" : "text-muted-foreground")}
+                  className={cn(
+                    "flex-1 py-2 rounded-full text-sm font-medium transition-all", 
+                    newTx.type === 'expense' ? "bg-rose-500 text-white" : "text-muted-foreground"
+                  )}
                 >Expense</button>
               </div>
 
@@ -259,7 +265,15 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
                 </div>
               </div>
 
-              <Button onClick={handleAdd} className="mt-2 bg-accent text-white h-12 rounded-2xl font-bold">Save Transaction</Button>
+              <Button 
+                onClick={handleAdd} 
+                className={cn(
+                  "mt-2 text-white h-12 rounded-2xl font-bold transition-colors",
+                  newTx.type === 'income' ? "bg-emerald-600 hover:bg-emerald-500" : "bg-rose-600 hover:bg-rose-500"
+                )}
+              >
+                Save Transaction
+              </Button>
             </div>
           </DialogContent>
         </Dialog>
