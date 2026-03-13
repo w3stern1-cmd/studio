@@ -1,10 +1,9 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react'
 import { Wallet, Transaction, TransactionType, Frequency } from '@/lib/types'
 import { Button } from '@/components/ui/button'
-import { Plus, Search, Calendar, Repeat, Trash2, TrendingUp, TrendingDown } from 'lucide-react'
+import { Plus, Search, Calendar, Repeat, Trash2, TrendingUp, TrendingDown, Edit2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,6 +15,7 @@ interface TransactionsPageProps {
   wallets: Wallet[]
   transactions: Transaction[]
   onAddTransaction: (tx: Partial<Transaction>) => void
+  onUpdateTransaction: (id: string, tx: Partial<Transaction>) => void
   onDeleteTransaction: (id: string) => void
   onDialogOpenChange?: (open: boolean) => void
 }
@@ -24,13 +24,15 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
   wallets, 
   transactions, 
   onAddTransaction,
+  onUpdateTransaction,
   onDeleteTransaction,
   onDialogOpenChange
 }) => {
-  const [isAddOpen, setIsAddOpen] = useState(false)
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [editingTxId, setEditingTxId] = useState<string | null>(null)
   const { toast } = useToast()
   
-  const [newTx, setNewTx] = useState({
+  const [formData, setFormData] = useState({
     type: 'expense' as TransactionType,
     amount: '',
     description: '',
@@ -42,15 +44,15 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
   const [allocations, setAllocations] = useState<{walletId: string, amount: string}[]>([])
 
   useEffect(() => {
-    onDialogOpenChange?.(isAddOpen)
-  }, [isAddOpen, onDialogOpenChange])
+    onDialogOpenChange?.(isDialogOpen)
+  }, [isDialogOpen, onDialogOpenChange])
 
-  // Initialize allocations with the first wallet if none exist
+  // Initialize allocations with the first wallet if none exist when opening for new
   useEffect(() => {
-    if (isAddOpen && allocations.length === 0 && wallets.length > 0) {
+    if (isDialogOpen && !editingTxId && allocations.length === 0 && wallets.length > 0) {
       setAllocations([{ walletId: wallets[0].id, amount: '' }])
     }
-  }, [isAddOpen, wallets])
+  }, [isDialogOpen, editingTxId, wallets])
 
   const addAllocationRow = () => {
     if (wallets.length === 0) return
@@ -68,10 +70,10 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
   }
 
   const totalAllocated = allocations.reduce((sum, a) => sum + (parseFloat(a.amount) || 0), 0)
-  const txAmountNum = parseFloat(newTx.amount) || 0
+  const txAmountNum = parseFloat(formData.amount) || 0
 
-  const handleAdd = () => {
-    if (!newTx.amount || allocations.length === 0) return
+  const handleSave = () => {
+    if (!formData.amount || allocations.length === 0) return
     
     if (Math.abs(totalAllocated - txAmountNum) > 0.01) {
       toast({
@@ -82,25 +84,48 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
       return
     }
 
-    onAddTransaction({
-      type: newTx.type,
+    const payload = {
+      type: formData.type,
       amount: txAmountNum,
-      description: newTx.description || 'Untitled Transaction',
-      date: newTx.date,
-      isRecurring: newTx.frequency !== 'one-time',
-      frequency: newTx.frequency,
+      description: formData.description || 'Untitled Transaction',
+      date: formData.date,
+      isRecurring: formData.frequency !== 'one-time',
+      frequency: formData.frequency,
       walletAllocations: allocations.map(a => ({
         walletId: a.walletId,
         amount: parseFloat(a.amount)
       }))
-    })
+    }
+
+    if (editingTxId) {
+      onUpdateTransaction(editingTxId, payload)
+    } else {
+      onAddTransaction(payload)
+    }
     
-    setIsAddOpen(false)
+    setIsDialogOpen(false)
     resetForm()
   }
 
+  const handleEditClick = (tx: Transaction) => {
+    setEditingTxId(tx.id)
+    setFormData({
+      type: tx.type,
+      amount: tx.amount.toString(),
+      description: tx.description,
+      date: tx.date,
+      isRecurring: tx.isRecurring,
+      frequency: tx.frequency || 'one-time',
+    })
+    setAllocations(tx.walletAllocations.map(a => ({
+      walletId: a.walletId,
+      amount: a.amount.toString()
+    })))
+    setIsDialogOpen(true)
+  }
+
   const resetForm = () => {
-    setNewTx({
+    setFormData({
       type: 'expense',
       amount: '',
       description: '',
@@ -109,14 +134,15 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
       frequency: 'one-time',
     })
     setAllocations([])
+    setEditingTxId(null)
   }
 
   return (
     <div className="flex flex-col h-full animate-fade-in pt-12">
       <header className="px-6 pb-6 flex justify-between items-center">
         <h1 className="text-3xl font-bold tracking-tight">Activity</h1>
-        <Dialog open={isAddOpen} onOpenChange={(open) => {
-          setIsAddOpen(open)
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+          setIsDialogOpen(open)
           if (!open) resetForm()
         }}>
           <DialogTrigger asChild>
@@ -126,22 +152,22 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
           </DialogTrigger>
           <DialogContent className="apple-glass bg-black/80 text-white border-white/10 sm:max-w-[425px] max-h-[90vh] overflow-y-auto no-scrollbar">
             <DialogHeader>
-              <DialogTitle>New Transaction</DialogTitle>
+              <DialogTitle>{editingTxId ? 'Edit Transaction' : 'New Transaction'}</DialogTitle>
             </DialogHeader>
             <div className="grid gap-6 py-4">
               <div className="flex bg-white/5 p-1 rounded-full">
                 <button 
-                  onClick={() => setNewTx({...newTx, type: 'income'})}
+                  onClick={() => setFormData({...formData, type: 'income'})}
                   className={cn(
                     "flex-1 py-2 rounded-full text-sm font-medium transition-all", 
-                    newTx.type === 'income' ? "bg-emerald-500 text-white" : "text-muted-foreground"
+                    formData.type === 'income' ? "bg-emerald-500 text-white" : "text-muted-foreground"
                   )}
                 >Income</button>
                 <button 
-                  onClick={() => setNewTx({...newTx, type: 'expense'})}
+                  onClick={() => setFormData({...formData, type: 'expense'})}
                   className={cn(
                     "flex-1 py-2 rounded-full text-sm font-medium transition-all", 
-                    newTx.type === 'expense' ? "bg-rose-500 text-white" : "text-muted-foreground"
+                    formData.type === 'expense' ? "bg-rose-500 text-white" : "text-muted-foreground"
                   )}
                 >Expense</button>
               </div>
@@ -151,8 +177,8 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
                 <Input 
                   type="number" 
                   placeholder="0.00" 
-                  value={newTx.amount}
-                  onChange={(e) => setNewTx({...newTx, amount: e.target.value})}
+                  value={formData.amount}
+                  onChange={(e) => setFormData({...formData, amount: e.target.value})}
                   className="bg-white/5 border-white/10 text-3xl font-bold h-16 text-center"
                 />
               </div>
@@ -161,8 +187,8 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
                 <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Description</Label>
                 <Input 
                   placeholder="What's this for?" 
-                  value={newTx.description}
-                  onChange={(e) => setNewTx({...newTx, description: e.target.value})}
+                  value={formData.description}
+                  onChange={(e) => setFormData({...formData, description: e.target.value})}
                   className="bg-white/5 border-white/10"
                 />
               </div>
@@ -206,7 +232,7 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
                   ))}
                 </div>
 
-                {newTx.amount && (
+                {formData.amount && (
                   <div className="flex justify-between items-center px-1 text-xs">
                     <span className="text-muted-foreground uppercase font-bold">Total Allocated:</span>
                     <span className={cn(
@@ -224,14 +250,14 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
                   <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Date</Label>
                   <Input 
                     type="date" 
-                    value={newTx.date}
-                    onChange={(e) => setNewTx({...newTx, date: e.target.value})}
+                    value={formData.date}
+                    onChange={(e) => setFormData({...formData, date: e.target.value})}
                     className="bg-white/5 border-white/10"
                   />
                 </div>
                 <div className="grid gap-2">
                   <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Frequency</Label>
-                  <Select value={newTx.frequency} onValueChange={(v: Frequency) => setNewTx({...newTx, frequency: v})}>
+                  <Select value={formData.frequency} onValueChange={(v: Frequency) => setFormData({...formData, frequency: v})}>
                     <SelectTrigger className="bg-white/5 border-white/10">
                       <SelectValue />
                     </SelectTrigger>
@@ -247,13 +273,13 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
               </div>
 
               <Button 
-                onClick={handleAdd} 
+                onClick={handleSave} 
                 className={cn(
                   "mt-2 text-white h-12 rounded-2xl font-bold transition-colors",
-                  newTx.type === 'income' ? "bg-emerald-600 hover:bg-emerald-500" : "bg-rose-600 hover:bg-rose-500"
+                  formData.type === 'income' ? "bg-emerald-600 hover:bg-emerald-500" : "bg-rose-600 hover:bg-rose-500"
                 )}
               >
-                Save Transaction
+                {editingTxId ? 'Update Transaction' : 'Save Transaction'}
               </Button>
             </div>
           </DialogContent>
@@ -288,21 +314,31 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
                     <p className={cn(
-                      "font-bold text-lg tabular-nums",
+                      "font-bold text-lg tabular-nums mr-2",
                       tx.type === 'income' ? "text-emerald-400" : "text-white/80"
                     )}>
                       {tx.type === 'income' ? '+' : '-'}€{tx.amount.toLocaleString()}
                     </p>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      onClick={() => onDeleteTransaction(tx.id)}
-                      className="h-8 w-8 text-white/20 hover:text-rose-400 transition-colors"
-                    >
-                      <Trash2 size={14} />
-                    </Button>
+                    <div className="flex flex-col gap-1">
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleEditClick(tx)}
+                        className="h-8 w-8 text-white/20 hover:text-accent transition-colors"
+                      >
+                        <Edit2 size={14} />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => onDeleteTransaction(tx.id)}
+                        className="h-8 w-8 text-white/20 hover:text-rose-400 transition-colors"
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               )
