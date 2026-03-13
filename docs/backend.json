@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "Wallet": {
+      "title": "Wallet",
+      "description": "A financial account or wallet representing a user's fund.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the wallet."
+        },
+        "balance": {
+          "type": "number",
+          "description": "The current balance of the wallet."
+        },
+        "goalAmount": {
+          "type": "number",
+          "description": "An optional target goal for this wallet."
+        },
+        "color": {
+          "type": "string",
+          "description": "The hex color code for the wallet UI."
+        },
+        "icon": {
+          "type": "string",
+          "description": "The emoji icon representing the wallet."
+        }
+      },
+      "required": [
+        "name",
+        "balance",
+        "color",
+        "icon"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A record of an income or expense event.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "income",
+            "expense"
+          ],
+          "description": "Whether the transaction is income or an expense."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The total amount of the transaction."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the transaction."
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The date the transaction occurred (YYYY-MM-DD)."
+        },
+        "isRecurring": {
+          "type": "boolean",
+          "description": "Whether the transaction repeats."
+        },
+        "frequency": {
+          "type": "string",
+          "description": "The frequency if recurring."
+        },
+        "walletAllocations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "walletId": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "type",
+        "amount",
+        "description",
+        "date",
+        "walletAllocations"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User-specific configuration and profile data.",
+      "type": "object",
+      "properties": {
+        "backdropColor": {
+          "type": "string",
+          "description": "The custom background color selected by the user."
+        }
+      }
+    }
+  },
+  "auth": {
+    "providers": [
+      "google.com"
+    ]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Store user settings like backdrop color."
+    },
+    "/users/{userId}/wallets/{walletId}": {
+      "schema": "Wallet",
+      "description": "The collection of wallets owned by the user."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "The history of transactions for the user."
+    }
+  }
+}
