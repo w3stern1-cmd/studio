@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react'
@@ -272,19 +273,18 @@ export default function Home() {
       <div className="fixed inset-0 pointer-events-none bg-gradient-to-tr from-[#1A1820] to-[#0D0C10]" />
       
       {/* iPhone 15 Pro Max Ratio Container */}
-      <div className={cn(
-        "relative w-full max-w-[430px] h-full md:h-[92vh] flex flex-col overflow-hidden transition-all duration-300 md:rounded-[3.5rem] md:shadow-[0_0_80px_rgba(0,0,0,0.6)] md:border-[12px] md:border-[#1E1C24] md:my-auto",
-        appTextColor === 'white' ? "text-white" : "text-black"
-      )}>
-        {/* Dynamic App Background - Fixed Layering */}
-        <div 
-          className="absolute inset-0 -z-20 transition-colors duration-700 ease-in-out" 
-          style={{ backgroundColor: appBackgroundColor }} 
-        />
-        <div className="absolute top-0 left-0 right-0 h-[50%] bg-gradient-to-b from-white/5 to-transparent -z-10 blur-3xl opacity-30 pointer-events-none" />
+      <div 
+        className={cn(
+          "relative w-full max-w-[430px] h-full md:h-[92vh] flex flex-col overflow-hidden transition-all duration-300 md:rounded-[3.5rem] md:shadow-[0_0_80px_rgba(0,0,0,0.6)] md:border-[12px] md:border-[#1E1C24] md:my-auto",
+          appTextColor === 'white' ? "text-white" : "text-black"
+        )}
+        style={{ backgroundColor: appBackgroundColor }}
+      >
+        {/* Subtle Ambient Glow */}
+        <div className="absolute top-0 left-0 right-0 h-[50%] bg-gradient-to-b from-white/5 to-transparent z-0 blur-3xl opacity-20 pointer-events-none" />
         
         {/* Main Content Area */}
-        <div className="flex-1 overflow-hidden relative">
+        <div className="flex-1 overflow-hidden relative z-10">
           {activePage === 'wallets' && (
             <WalletsPage 
               wallets={wallets || []} 
