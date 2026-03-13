@@ -56,12 +56,13 @@ export default function Home() {
     setBackdropColor(color)
     
     const userRef = doc(firestore, 'users', userId)
-    setDoc(userRef, { backdropColor: color }, { merge: true })
+    // Always include 'id' to satisfy the security rule for creation/merging
+    setDoc(userRef, { backdropColor: color, id: userId }, { merge: true })
       .catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: userRef.path,
           operation: 'update',
-          requestResourceData: { backdropColor: color }
+          requestResourceData: { backdropColor: color, id: userId }
         }))
       })
   }
