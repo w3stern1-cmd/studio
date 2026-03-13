@@ -71,7 +71,7 @@ export default function Home() {
   }, [firestore, userId])
   const { data: profile } = useDoc<UserProfile>(profileRef)
 
-  const [appBackgroundColor, setAppBackgroundColor] = useState('#26222B')
+  const [appBackgroundColor, setAppBackgroundColor] = useState('#0D0C10')
   const [appTextColor, setAppTextColor] = useState<'white' | 'black'>('white')
   const [appAccentColor, setAppAccentColor] = useState('#7E70CC')
 
@@ -157,20 +157,19 @@ export default function Home() {
     const index = wallets.findIndex(w => w.id === walletId)
     if (index === -1) return
     
-    // In our stacked list: 
-    // Index 0 is the bottom card (farthest back).
-    // Index length-1 is the top card (closest to user).
-    if (direction === 'backward' && index === 0) return
+    // Forward swap (move toward end of array/top of visual stack)
     if (direction === 'forward' && index === wallets.length - 1) return
+    // Backward swap (move toward start of array/bottom of visual stack)
+    if (direction === 'backward' && index === 0) return
 
-    const targetIndex = direction === 'backward' ? index - 1 : index + 1
+    const targetIndex = direction === 'forward' ? index + 1 : index - 1
     const currentWallet = wallets[index]
     const otherWallet = wallets[targetIndex]
 
     const currentRef = doc(firestore, 'users', userId, 'wallets', currentWallet.id)
     const otherRef = doc(firestore, 'users', userId, 'wallets', otherWallet.id)
 
-    // Ensure we have numbers for orderIndex, fallback to array index if missing
+    // Use current array positions if orderIndex is missing
     const currentOrder = typeof currentWallet.orderIndex === 'number' ? currentWallet.orderIndex : index
     const otherOrder = typeof otherWallet.orderIndex === 'number' ? otherWallet.orderIndex : targetIndex
 
@@ -288,54 +287,45 @@ export default function Home() {
   }
 
   return (
-    <div className="h-full flex items-center justify-center bg-[#0D0C10]">
-      {/* Outer background for desktop views */}
-      <div className="fixed inset-0 pointer-events-none bg-gradient-to-tr from-[#1A1820] to-[#0D0C10]" />
+    <div 
+      className={cn(
+        "min-h-full w-full flex flex-col relative transition-all duration-300",
+        appTextColor === 'white' ? "text-white" : "text-black"
+      )}
+      style={{ backgroundColor: appBackgroundColor }}
+    >
+      {/* Subtle Ambient Glow */}
+      <div className="fixed top-0 left-0 right-0 h-[50%] bg-gradient-to-b from-white/5 to-transparent z-0 blur-3xl opacity-20 pointer-events-none" />
       
-      {/* iPhone 15 Pro Max Ratio Container */}
-      <div 
-        className={cn(
-          "relative w-full max-w-[430px] h-full md:h-[92vh] flex flex-col overflow-hidden transition-all duration-300 md:rounded-[3.5rem] md:shadow-[0_0_80px_rgba(0,0,0,0.6)] md:border-[12px] md:border-[#1E1C24] md:my-auto",
-          appTextColor === 'white' ? "text-white" : "text-black"
+      {/* Main Content Area */}
+      <div className="flex-1 relative z-10 w-full max-w-4xl mx-auto">
+        {activePage === 'wallets' && (
+          <WalletsPage 
+            wallets={wallets || []} 
+            onAddWallet={addWallet} 
+            onDeleteWallet={deleteWallet}
+            onReorderWallet={reorderWallet}
+            appBackgroundColor={appBackgroundColor}
+            onBackdropColorChange={(c) => handlePreferenceChange({ appBackgroundColor: c })}
+            appTextColor={appTextColor}
+            onTextColorChange={(t) => handlePreferenceChange({ appTextColor: t })}
+            appAccentColor={appAccentColor}
+            onAccentColorChange={(c) => handlePreferenceChange({ appAccentColor: c })}
+          />
         )}
-        style={{ backgroundColor: appBackgroundColor }}
-      >
-        {/* Subtle Ambient Glow */}
-        <div className="absolute top-0 left-0 right-0 h-[50%] bg-gradient-to-b from-white/5 to-transparent z-0 blur-3xl opacity-20 pointer-events-none" />
-        
-        {/* Main Content Area */}
-        <div className="flex-1 overflow-hidden relative z-10">
-          {activePage === 'wallets' && (
-            <WalletsPage 
-              wallets={wallets || []} 
-              onAddWallet={addWallet} 
-              onDeleteWallet={deleteWallet}
-              onReorderWallet={reorderWallet}
-              appBackgroundColor={appBackgroundColor}
-              onBackdropColorChange={(c) => handlePreferenceChange({ appBackgroundColor: c })}
-              appTextColor={appTextColor}
-              onTextColorChange={(t) => handlePreferenceChange({ appTextColor: t })}
-              appAccentColor={appAccentColor}
-              onAccentColorChange={(c) => handlePreferenceChange({ appAccentColor: c })}
-            />
-          )}
-          {activePage === 'insights' && <InsightsPage wallets={wallets || []} transactions={transactions || []} />}
-          {activePage === 'transactions' && (
-            <TransactionsPage 
-              wallets={wallets || []} 
-              transactions={transactions || []} 
-              onAddTransaction={addTransaction} 
-              onDeleteTransaction={deleteTransaction}
-            />
-          )}
-        </div>
-
-        {/* Device Safe Area Footer / Navigation */}
-        <Navigation activePage={activePage} setActivePage={setActivePage} />
-        
-        {/* iOS Home Indicator (visual only) */}
-        <div className="hidden md:block absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1.5 bg-white/10 rounded-full z-50 pointer-events-none" />
+        {activePage === 'insights' && <InsightsPage wallets={wallets || []} transactions={transactions || []} />}
+        {activePage === 'transactions' && (
+          <TransactionsPage 
+            wallets={wallets || []} 
+            transactions={transactions || []} 
+            onAddTransaction={addTransaction} 
+            onDeleteTransaction={deleteTransaction}
+          />
+        )}
       </div>
+
+      {/* Navigation */}
+      <Navigation activePage={activePage} setActivePage={setActivePage} />
     </div>
   )
 }
