@@ -274,10 +274,9 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
                         <span className="flex items-center gap-1"><Calendar size={10} /> {tx.date}</span>
                         {tx.isRecurring && <span className="flex items-center gap-1 text-accent"><Repeat size={10} /> {tx.frequency}</span>}
                         <div className="flex gap-1">
-                          {tx.walletAllocations.map((a, i) => {
-                            const w = wallets.find(wall => wall.id === a.walletId)
-                            return w ? <span key={i} className="bg-white/10 px-1.5 rounded text-[9px]">{w.name}</span> : null
-                          })}
+                          <span className="bg-white/10 px-1.5 py-0.5 rounded text-[9px] text-white/60">
+                            Wallet +{tx.walletAllocations.length}
+                          </span>
                         </div>
                       </div>
                     </div>
