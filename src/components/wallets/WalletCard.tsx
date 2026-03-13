@@ -36,7 +36,7 @@ export const WalletCard: React.FC<WalletCardProps> = ({
         transform: isActive ? 'translateY(-20px) scale(1.02)' : 'translateY(0) scale(1)',
       }}
     >
-      <div className="absolute top-0 right-0 p-6 opacity-20 select-none">
+      <div className="absolute top-0 right-0 p-6 opacity-60 select-none">
         <div className="text-7xl">{wallet.icon}</div>
       </div>
 

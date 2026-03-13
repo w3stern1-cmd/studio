@@ -8,13 +8,21 @@ import { Plus, Settings2, Info } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 interface WalletsPageProps {
   wallets: Wallet[]
   onAddWallet: (wallet: Partial<Wallet>) => void
+  backdropColor?: string
+  onBackdropColorChange?: (color: string) => void
 }
 
-export const WalletsPage: React.FC<WalletsPageProps> = ({ wallets, onAddWallet }) => {
+export const WalletsPage: React.FC<WalletsPageProps> = ({ 
+  wallets, 
+  onAddWallet, 
+  backdropColor = '#26222B',
+  onBackdropColorChange 
+}) => {
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null)
   const [newWallet, setNewWallet] = useState({
@@ -43,9 +51,38 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({ wallets, onAddWallet }
       <header className="px-6 pt-12 pb-2 flex justify-between items-center z-20">
         <h1 className="text-3xl font-bold tracking-tight">Wallets</h1>
         <div className="flex gap-2">
-          <Button variant="ghost" size="icon" className="rounded-full bg-white/5 hover:bg-white/10">
-            <Settings2 size={20} />
-          </Button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="rounded-full bg-white/5 hover:bg-white/10 transition-colors">
+                <Settings2 size={20} />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 apple-glass bg-black/90 border-white/10 text-white p-4">
+              <div className="space-y-4">
+                <h4 className="text-xs font-bold uppercase tracking-widest text-white/50 mb-4">Appearance Settings</h4>
+                <div className="grid gap-2">
+                  <Label className="text-xs font-medium text-white/70">Backdrop Color</Label>
+                  <div className="flex gap-2 items-center">
+                    <input 
+                      type="color" 
+                      value={backdropColor} 
+                      onChange={(e) => onBackdropColorChange?.(e.target.value)}
+                      className="h-10 w-full rounded-xl bg-transparent border-none cursor-pointer outline-none"
+                    />
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={() => onBackdropColorChange?.('#26222B')}
+                      className="text-[10px] uppercase font-bold text-accent hover:bg-accent/10"
+                    >
+                      Reset
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
           <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
               <Button size="icon" className="rounded-full bg-accent hover:bg-accent/90">
@@ -127,8 +164,9 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({ wallets, onAddWallet }
         {activeWalletId && (
           <div className="mt-8 animate-fade-in p-4 apple-glass rounded-3xl bg-white/5 border-white/5 text-center">
             <div className="flex items-center justify-center gap-2 text-accent mb-2">
-              <Info size={16} />
-              <span className="text-xs font-bold uppercase tracking-widest">Active Wallet</span>
+              <span className="text-xs font-bold uppercase tracking-widest flex items-center gap-1.5">
+                <Info size={14} /> Active Account
+              </span>
             </div>
             <p className="text-sm text-muted-foreground">This wallet is currently focused. Tap again to collapse.</p>
           </div>

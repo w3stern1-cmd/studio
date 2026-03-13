@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Navigation } from '@/components/Navigation'
 import { WalletsPage } from '@/components/wallets/WalletsPage'
 import { InsightsPage } from '@/components/insights/InsightsPage'
@@ -11,6 +11,7 @@ type NavPage = 'wallets' | 'insights' | 'transactions'
 
 export default function Home() {
   const [activePage, setActivePage] = useState<NavPage>('wallets')
+  const [backdropColor, setBackdropColor] = useState('#26222B')
   const [wallets, setWallets] = useState<Wallet[]>([
     {
       id: '1',
@@ -72,12 +73,22 @@ export default function Home() {
   return (
     <div className="relative h-full flex flex-col max-w-lg mx-auto overflow-hidden">
       {/* Dynamic App Background Layer */}
-      <div className="fixed inset-0 bg-[#26222B] -z-10" />
+      <div 
+        className="fixed inset-0 -z-10 transition-colors duration-700 ease-in-out" 
+        style={{ backgroundColor: backdropColor }} 
+      />
       <div className="fixed top-0 left-0 right-0 h-96 bg-gradient-to-b from-primary/10 to-transparent -z-10 blur-3xl rounded-full translate-y-[-50%]" />
       
       {/* Content Area */}
       <div className="flex-1 overflow-hidden relative">
-        {activePage === 'wallets' && <WalletsPage wallets={wallets} onAddWallet={addWallet} />}
+        {activePage === 'wallets' && (
+          <WalletsPage 
+            wallets={wallets} 
+            onAddWallet={addWallet} 
+            backdropColor={backdropColor}
+            onBackdropColorChange={setBackdropColor}
+          />
+        )}
         {activePage === 'insights' && <InsightsPage wallets={wallets} transactions={transactions} />}
         {activePage === 'transactions' && <TransactionsPage wallets={wallets} transactions={transactions} onAddTransaction={addTransaction} />}
       </div>

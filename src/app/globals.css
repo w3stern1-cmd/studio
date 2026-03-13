@@ -55,7 +55,6 @@
   }
   body {
     @apply bg-background text-foreground font-body overflow-hidden h-full;
-    background-color: #26222B;
     color: #F8F7F9;
   }
   html, body {
