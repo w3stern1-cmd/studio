@@ -36,4 +36,5 @@ export type UserProfile = {
   id: string;
   backdropColor?: string;
   appTextColor?: 'white' | 'black';
+  appAccentColor?: string;
 };

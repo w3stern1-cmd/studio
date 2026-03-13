@@ -13,7 +13,7 @@ import {
   Pill, Rocket, Sailboat, Scissors, Shield, Shirt, Smile, 
   Speaker, Ticket, Train, TreePine, Tv, Watch, Zap, Umbrella,
   Trophy, Target, Camera, Book, Bike, Beer, Apple, Wine,
-  Smile as EmojiIcon, Shapes, ChevronUp, ChevronDown, Keyboard
+  Smile as EmojiIcon, Shapes, ChevronUp, ChevronDown, Keyboard, Palette as PaletteIcon
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -35,6 +35,8 @@ interface WalletsPageProps {
   onBackdropColorChange?: (color: string) => void
   appTextColor?: 'white' | 'black'
   onTextColorChange?: (color: 'white' | 'black') => void
+  appAccentColor?: string
+  onAccentColorChange?: (color: string) => void
 }
 
 const AVAILABLE_ICONS = [
@@ -102,7 +104,9 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
   backdropColor = '#26222B',
   onBackdropColorChange,
   appTextColor = 'white',
-  onTextColorChange
+  onTextColorChange,
+  appAccentColor = '#7E70CC',
+  onAccentColorChange
 }) => {
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null)
@@ -165,59 +169,85 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
               </Button>
             </PopoverTrigger>
             <PopoverContent 
-              className="w-64 apple-glass bg-black/90 border-white/10 text-white p-4"
+              className="w-72 apple-glass bg-black/90 border-white/10 text-white p-4"
               onOpenAutoFocus={(e) => e.preventDefault()}
             >
-              <div className="space-y-6">
-                <h4 className="text-xs font-bold uppercase tracking-widest text-white/50">App Settings</h4>
-                
-                <div className="grid gap-2">
-                  <Label className="text-xs font-medium text-white/70">Backdrop Color</Label>
-                  <div className="flex gap-2 items-center">
-                    <input 
-                      type="color" 
-                      value={backdropColor} 
-                      onChange={(e) => onBackdropColorChange?.(e.target.value)}
-                      className="h-10 w-full rounded-xl bg-transparent border-none cursor-pointer outline-none"
-                    />
+              <ScrollArea className="max-h-[80vh]">
+                <div className="space-y-6 pr-2">
+                  <h4 className="text-xs font-bold uppercase tracking-widest text-white/50">App Settings</h4>
+                  
+                  <div className="grid gap-2">
+                    <Label className="text-xs font-medium text-white/70 flex items-center gap-2">
+                      <PaletteIcon size={12} className="text-accent" /> Backdrop Color
+                    </Label>
+                    <div className="flex gap-2 items-center">
+                      <input 
+                        type="color" 
+                        value={backdropColor} 
+                        onChange={(e) => onBackdropColorChange?.(e.target.value)}
+                        className="h-10 w-full rounded-xl bg-transparent border-none cursor-pointer outline-none"
+                      />
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => onBackdropColorChange?.('#26222B')}
+                        className="text-[10px] uppercase font-bold text-accent hover:bg-accent/10"
+                      >
+                        Reset
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-2">
+                    <Label className="text-xs font-medium text-white/70 flex items-center gap-2">
+                      <PaletteIcon size={12} className="text-accent" /> Accent Color
+                    </Label>
+                    <div className="flex gap-2 items-center">
+                      <input 
+                        type="color" 
+                        value={appAccentColor} 
+                        onChange={(e) => onAccentColorChange?.(e.target.value)}
+                        className="h-10 w-full rounded-xl bg-transparent border-none cursor-pointer outline-none"
+                      />
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => onAccentColorChange?.('#7E70CC')}
+                        className="text-[10px] uppercase font-bold text-accent hover:bg-accent/10"
+                      >
+                        Reset
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="grid gap-1">
+                      <Label className="text-xs font-medium text-white/70">Text Color</Label>
+                      <p className="text-[10px] text-white/40">{appTextColor === 'white' ? 'White Text' : 'Black Text'}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Sun size={14} className={appTextColor === 'black' ? "text-accent" : "text-white/20"} />
+                      <Switch 
+                        checked={appTextColor === 'black'} 
+                        onCheckedChange={(checked) => onTextColorChange?.(checked ? 'black' : 'white')}
+                      />
+                      <Moon size={14} className={appTextColor === 'white' ? "text-accent" : "text-white/20"} />
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-white/10">
                     <Button 
-                      variant="ghost" 
+                      variant="destructive" 
                       size="sm" 
-                      onClick={() => onBackdropColorChange?.('#26222B')}
-                      className="text-[10px] uppercase font-bold text-accent hover:bg-accent/10"
+                      onClick={handleSignOut}
+                      className="w-full flex items-center justify-center gap-2 rounded-xl"
                     >
-                      Reset
+                      <LogOut size={16} />
+                      Sign Out
                     </Button>
                   </div>
                 </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="grid gap-1">
-                    <Label className="text-xs font-medium text-white/70">Text Color</Label>
-                    <p className="text-[10px] text-white/40">{appTextColor === 'white' ? 'White Text' : 'Black Text'}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Sun size={14} className={appTextColor === 'black' ? "text-accent" : "text-white/20"} />
-                    <Switch 
-                      checked={appTextColor === 'black'} 
-                      onCheckedChange={(checked) => onTextColorChange?.(checked ? 'black' : 'white')}
-                    />
-                    <Moon size={14} className={appTextColor === 'white' ? "text-accent" : "text-white/20"} />
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-white/10">
-                  <Button 
-                    variant="destructive" 
-                    size="sm" 
-                    onClick={handleSignOut}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl"
-                  >
-                    <LogOut size={16} />
-                    Sign Out
-                  </Button>
-                </div>
-              </div>
+              </ScrollArea>
             </PopoverContent>
           </Popover>
 
