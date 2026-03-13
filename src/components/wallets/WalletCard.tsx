@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react'
@@ -55,7 +56,7 @@ export const WalletCard: React.FC<WalletCardProps> = ({
         <div className="flex justify-between items-start">
           <div className="max-w-[85%]">
             <h3 className="text-[10px] font-black opacity-60 truncate tracking-[0.2em] uppercase mb-2">{wallet.name}</h3>
-            <p className="text-3xl font-bold tracking-tighter">
+            <p className="text-xl font-bold tracking-tighter">
               €{wallet.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </p>
           </div>
