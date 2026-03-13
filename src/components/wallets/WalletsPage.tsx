@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import { Wallet } from '@/lib/types'
 import { WalletCard } from './WalletCard'
 import { Button } from '@/components/ui/button'
-import { Plus, Settings2 } from 'lucide-react'
+import { Plus, Settings2, Info } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,6 +16,7 @@ interface WalletsPageProps {
 
 export const WalletsPage: React.FC<WalletsPageProps> = ({ wallets, onAddWallet }) => {
   const [isAddOpen, setIsAddOpen] = useState(false)
+  const [activeWalletId, setActiveWalletId] = useState<string | null>(null)
   const [newWallet, setNewWallet] = useState({
     name: '',
     goalAmount: '',
@@ -33,9 +34,13 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({ wallets, onAddWallet }
     setNewWallet({ name: '', goalAmount: '', color: '#7E70CC', icon: '💰' })
   }
 
+  const handleWalletClick = (id: string) => {
+    setActiveWalletId(activeWalletId === id ? null : id)
+  }
+
   return (
-    <div className="flex flex-col h-full animate-fade-in">
-      <header className="px-6 pt-12 pb-6 flex justify-between items-center">
+    <div className="flex flex-col h-full animate-fade-in relative">
+      <header className="px-6 pt-12 pb-2 flex justify-between items-center z-20">
         <h1 className="text-3xl font-bold tracking-tight">Wallets</h1>
         <div className="flex gap-2">
           <Button variant="ghost" size="icon" className="rounded-full bg-white/5 hover:bg-white/10">
@@ -100,16 +105,32 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({ wallets, onAddWallet }
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-6 pb-32 space-y-6 no-scrollbar">
+      <main className="flex-1 overflow-y-auto px-6 pb-40 no-scrollbar pt-4">
         {wallets.length === 0 ? (
-          <div className="h-64 flex flex-col items-center justify-center text-muted-foreground">
-            <p>No wallets yet. Tap + to add one.</p>
+          <div className="h-64 flex flex-col items-center justify-center text-muted-foreground text-center">
+            <p className="opacity-50">No wallets yet.<br/>Tap + to add your first account.</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-6">
-            {wallets.map((wallet) => (
-              <WalletCard key={wallet.id} wallet={wallet} />
+          <div className="flex flex-col">
+            {wallets.map((wallet, index) => (
+              <WalletCard 
+                key={wallet.id} 
+                wallet={wallet} 
+                index={index}
+                isActive={activeWalletId === wallet.id}
+                onClick={() => handleWalletClick(wallet.id)}
+              />
             ))}
+          </div>
+        )}
+
+        {activeWalletId && (
+          <div className="mt-8 animate-fade-in p-4 apple-glass rounded-3xl bg-white/5 border-white/5 text-center">
+            <div className="flex items-center justify-center gap-2 text-accent mb-2">
+              <Info size={16} />
+              <span className="text-xs font-bold uppercase tracking-widest">Active Wallet</span>
+            </div>
+            <p className="text-sm text-muted-foreground">This wallet is currently focused. Tap again to collapse.</p>
           </div>
         )}
       </main>

@@ -1,15 +1,16 @@
 "use client"
 
-import React, { useState } from 'react'
-import { Wallet, Transaction, TransactionType, Frequency } from '@/lib/types'
+import React, { useState, useEffect } from 'react'
+import { Wallet, Transaction, TransactionType, Frequency, WalletAllocation } from '@/lib/types'
 import { Button } from '@/components/ui/button'
-import { Plus, Search, Calendar, Repeat } from 'lucide-react'
+import { Plus, Search, Calendar, Repeat, Trash2, LayoutGrid } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { suggestTransactionDetails } from '@/ai/flows/suggest-transaction-details'
 import { useToast } from '@/hooks/use-toast'
+import { cn } from '@/lib/utils'
 
 interface TransactionsPageProps {
   wallets: Wallet[]
@@ -28,10 +29,17 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
     date: new Date().toISOString().split('T')[0],
     isRecurring: false,
     frequency: 'one-time' as Frequency,
-    walletId: wallets[0]?.id || ''
   })
 
+  const [allocations, setAllocations] = useState<{walletId: string, amount: string}[]>([])
   const [aiLoading, setAiLoading] = useState(false)
+
+  // Initialize allocations with the first wallet if none exist
+  useEffect(() => {
+    if (isAddOpen && allocations.length === 0 && wallets.length > 0) {
+      setAllocations([{ walletId: wallets[0].id, amount: '' }])
+    }
+  }, [isAddOpen, wallets])
 
   const handleSuggest = async () => {
     if (!newTx.description || wallets.length === 0) return
@@ -45,8 +53,8 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
       })
 
       const suggestedWallet = wallets.find(w => w.name === suggestion.suggestedWalletAllocations[0]?.walletName)
-      if (suggestedWallet) {
-        setNewTx(prev => ({ ...prev, walletId: suggestedWallet.id }))
+      if (suggestedWallet && allocations.length <= 1) {
+        setAllocations([{ walletId: suggestedWallet.id, amount: newTx.amount }])
         toast({
           title: "AI Suggested",
           description: `Automatically selected ${suggestedWallet.name} based on description.`
@@ -59,19 +67,54 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
     }
   }
 
+  const addAllocationRow = () => {
+    if (wallets.length === 0) return
+    setAllocations([...allocations, { walletId: wallets[0].id, amount: '' }])
+  }
+
+  const removeAllocationRow = (index: number) => {
+    setAllocations(allocations.filter((_, i) => i !== index))
+  }
+
+  const updateAllocation = (index: number, field: 'walletId' | 'amount', value: string) => {
+    const next = [...allocations]
+    next[index] = { ...next[index], [field]: value }
+    setAllocations(next)
+  }
+
+  const totalAllocated = allocations.reduce((sum, a) => sum + (parseFloat(a.amount) || 0), 0)
+  const txAmountNum = parseFloat(newTx.amount) || 0
+
   const handleAdd = () => {
-    if (!newTx.amount || !newTx.walletId) return
+    if (!newTx.amount || allocations.length === 0) return
+    
+    if (Math.abs(totalAllocated - txAmountNum) > 0.01) {
+      toast({
+        variant: "destructive",
+        title: "Allocation Mismatch",
+        description: `Total allocated (€${totalAllocated}) must equal transaction amount (€${txAmountNum})`
+      })
+      return
+    }
 
     onAddTransaction({
       type: newTx.type,
-      amount: parseFloat(newTx.amount),
+      amount: txAmountNum,
       description: newTx.description || 'Untitled Transaction',
       date: newTx.date,
       isRecurring: newTx.frequency !== 'one-time',
       frequency: newTx.frequency,
-      walletAllocations: [{ walletId: newTx.walletId, amount: parseFloat(newTx.amount) }]
+      walletAllocations: allocations.map(a => ({
+        walletId: a.walletId,
+        amount: parseFloat(a.amount)
+      }))
     })
+    
     setIsAddOpen(false)
+    resetForm()
+  }
+
+  const resetForm = () => {
     setNewTx({
       type: 'expense',
       amount: '',
@@ -79,25 +122,28 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
       date: new Date().toISOString().split('T')[0],
       isRecurring: false,
       frequency: 'one-time',
-      walletId: wallets[0]?.id || ''
     })
+    setAllocations([])
   }
 
   return (
     <div className="flex flex-col h-full animate-fade-in pt-12">
       <header className="px-6 pb-6 flex justify-between items-center">
         <h1 className="text-3xl font-bold tracking-tight">Activity</h1>
-        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+        <Dialog open={isAddOpen} onOpenChange={(open) => {
+          setIsAddOpen(open)
+          if (!open) resetForm()
+        }}>
           <DialogTrigger asChild>
             <Button size="icon" className="rounded-full bg-accent hover:bg-accent/90">
               <Plus size={24} />
             </Button>
           </DialogTrigger>
-          <DialogContent className="apple-glass bg-black/80 text-white border-white/10 sm:max-w-[425px]">
+          <DialogContent className="apple-glass bg-black/80 text-white border-white/10 sm:max-w-[425px] max-h-[90vh] overflow-y-auto no-scrollbar">
             <DialogHeader>
               <DialogTitle>New Transaction</DialogTitle>
             </DialogHeader>
-            <div className="grid gap-4 py-4">
+            <div className="grid gap-6 py-4">
               <div className="flex bg-white/5 p-1 rounded-full">
                 <button 
                   onClick={() => setNewTx({...newTx, type: 'income'})}
@@ -110,18 +156,18 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
               </div>
 
               <div className="grid gap-2">
-                <Label>Amount (€)</Label>
+                <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Transaction Amount</Label>
                 <Input 
                   type="number" 
                   placeholder="0.00" 
                   value={newTx.amount}
                   onChange={(e) => setNewTx({...newTx, amount: e.target.value})}
-                  className="bg-white/5 border-white/10 text-2xl font-bold h-12"
+                  className="bg-white/5 border-white/10 text-3xl font-bold h-16 text-center"
                 />
               </div>
 
               <div className="grid gap-2">
-                <Label>Description</Label>
+                <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Description</Label>
                 <div className="flex gap-2">
                   <Input 
                     placeholder="What's this for?" 
@@ -134,23 +180,61 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
                 </div>
               </div>
 
-              <div className="grid gap-2">
-                <Label>Wallet</Label>
-                <Select value={newTx.walletId} onValueChange={(v) => setNewTx({...newTx, walletId: v})}>
-                  <SelectTrigger className="bg-white/5 border-white/10">
-                    <SelectValue placeholder="Select wallet" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-zinc-900 border-white/10 text-white">
-                    {wallets.map(w => (
-                      <SelectItem key={w.id} value={w.id}>{w.name} (Balance: €{w.balance.toLocaleString()})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="space-y-4">
+                <div className="flex justify-between items-end">
+                  <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Wallet Allocation</Label>
+                  <Button variant="ghost" size="sm" onClick={addAllocationRow} className="h-6 text-[10px] uppercase font-bold text-accent">
+                    <Plus size={12} className="mr-1" /> Add Wallet
+                  </Button>
+                </div>
+                
+                <div className="space-y-3">
+                  {allocations.map((alloc, idx) => (
+                    <div key={idx} className="flex gap-2 items-start bg-white/5 p-3 rounded-2xl border border-white/5">
+                      <div className="flex-1 space-y-2">
+                        <Select value={alloc.walletId} onValueChange={(v) => updateAllocation(idx, 'walletId', v)}>
+                          <SelectTrigger className="bg-transparent border-none p-0 h-6 font-medium">
+                            <SelectValue placeholder="Select wallet" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-zinc-900 border-white/10 text-white">
+                            {wallets.map(w => (
+                              <SelectItem key={w.id} value={w.id}>{w.name} (Balance: €{w.balance.toLocaleString()})</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Input 
+                          type="number" 
+                          placeholder="Amount" 
+                          value={alloc.amount}
+                          onChange={(e) => updateAllocation(idx, 'amount', e.target.value)}
+                          className="bg-white/10 border-none h-8 text-sm"
+                        />
+                      </div>
+                      {allocations.length > 1 && (
+                        <Button variant="ghost" size="icon" onClick={() => removeAllocationRow(idx)} className="text-white/30 hover:text-rose-400">
+                          <Trash2 size={16} />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {newTx.amount && (
+                  <div className="flex justify-between items-center px-1 text-xs">
+                    <span className="text-muted-foreground uppercase font-bold">Total Allocated:</span>
+                    <span className={cn(
+                      "font-bold",
+                      Math.abs(totalAllocated - txAmountNum) < 0.01 ? "text-emerald-400" : "text-rose-400"
+                    )}>
+                      €{totalAllocated.toLocaleString()} / €{txAmountNum.toLocaleString()}
+                    </span>
+                  </div>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-4 border-t border-white/5 pt-4">
                 <div className="grid gap-2">
-                  <Label>Date</Label>
+                  <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Date</Label>
                   <Input 
                     type="date" 
                     value={newTx.date}
@@ -159,7 +243,7 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label>Frequency</Label>
+                  <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Frequency</Label>
                   <Select value={newTx.frequency} onValueChange={(v: Frequency) => setNewTx({...newTx, frequency: v})}>
                     <SelectTrigger className="bg-white/5 border-white/10">
                       <SelectValue />
@@ -175,7 +259,7 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
                 </div>
               </div>
 
-              <Button onClick={handleAdd} className="mt-4 bg-accent text-white">Save Transaction</Button>
+              <Button onClick={handleAdd} className="mt-2 bg-accent text-white h-12 rounded-2xl font-bold">Save Transaction</Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -189,26 +273,29 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Group by date simulation */}
             {transactions.slice().sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((tx) => {
-              const wallet = wallets.find(w => w.id === tx.walletAllocations[0].walletId)
               return (
-                <div key={tx.id} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl">
+                <div key={tx.id} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
                   <div className="flex items-center gap-4">
                     <div className="h-12 w-12 rounded-full flex items-center justify-center bg-black/20 text-2xl">
                       {tx.type === 'income' ? '📈' : '📉'}
                     </div>
                     <div>
                       <h4 className="font-semibold">{tx.description}</h4>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1"><Calendar size={12} /> {tx.date}</span>
-                        {tx.isRecurring && <span className="flex items-center gap-1 text-accent"><Repeat size={12} /> {tx.frequency}</span>}
-                        {wallet && <span className="bg-white/5 px-1.5 rounded">{wallet.name}</span>}
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground uppercase font-bold mt-1">
+                        <span className="flex items-center gap-1"><Calendar size={10} /> {tx.date}</span>
+                        {tx.isRecurring && <span className="flex items-center gap-1 text-accent"><Repeat size={10} /> {tx.frequency}</span>}
+                        <div className="flex gap-1">
+                          {tx.walletAllocations.map((a, i) => {
+                            const w = wallets.find(wall => wall.id === a.walletId)
+                            return w ? <span key={i} className="bg-white/10 px-1.5 rounded text-[9px]">{w.name}</span> : null
+                          })}
+                        </div>
                       </div>
                     </div>
                   </div>
                   <p className={cn(
-                    "font-bold text-lg",
+                    "font-bold text-lg tabular-nums",
                     tx.type === 'income' ? "text-emerald-400" : "text-white"
                   )}>
                     {tx.type === 'income' ? '+' : '-'}€{tx.amount.toLocaleString()}
@@ -221,8 +308,4 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
       </main>
     </div>
   )
-}
-
-function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(' ')
 }
