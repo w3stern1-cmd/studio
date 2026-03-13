@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 type NavPage = 'wallets' | 'insights' | 'transactions'
 
 function hexToHSL(hex: string) {
+  if (!hex || typeof hex !== 'string' || !hex.startsWith('#')) return '0 0% 100%';
   let r = 0, g = 0, b = 0;
   if (hex.length === 4) {
     r = parseInt(hex[1] + hex[1], 16);
@@ -76,24 +77,23 @@ export default function Home() {
 
   // Sync preferences from Firestore
   useEffect(() => {
-    if (profile?.appBackgroundColor) {
-      setAppBackgroundColor(profile.appBackgroundColor)
-    }
-    if (profile?.appTextColor) {
-      setAppTextColor(profile.appTextColor)
-    }
-    if (profile?.appAccentColor) {
-      setAppAccentColor(profile.appAccentColor)
-      const hsl = hexToHSL(profile.appAccentColor)
-      document.documentElement.style.setProperty('--accent', hsl)
-      document.documentElement.style.setProperty('--primary', hsl)
-      document.documentElement.style.setProperty('--ring', hsl)
+    if (profile) {
+      if (profile.appBackgroundColor) setAppBackgroundColor(profile.appBackgroundColor)
+      if (profile.appTextColor) setAppTextColor(profile.appTextColor)
+      if (profile.appAccentColor) {
+        setAppAccentColor(profile.appAccentColor)
+        const hsl = hexToHSL(profile.appAccentColor)
+        document.documentElement.style.setProperty('--accent', hsl)
+        document.documentElement.style.setProperty('--primary', hsl)
+        document.documentElement.style.setProperty('--ring', hsl)
+      }
     }
   }, [profile])
 
   const handlePreferenceChange = (updates: Partial<UserProfile>) => {
     if (!firestore || !userId) return
     
+    // Optimistic local state updates
     if (updates.appBackgroundColor) setAppBackgroundColor(updates.appBackgroundColor)
     if (updates.appTextColor) setAppTextColor(updates.appTextColor)
     if (updates.appAccentColor) {
@@ -253,7 +253,7 @@ export default function Home() {
 
   if (isUserLoading) {
     return (
-      <div className="h-full flex items-center justify-center bg-[#1A1820]">
+      <div className="h-full flex items-center justify-center bg-[#0D0C10]">
         <div className="animate-pulse flex flex-col items-center gap-4">
           <div className="h-16 w-16 bg-white/10 rounded-full" />
           <div className="h-4 w-24 bg-white/10 rounded-full" />
@@ -271,17 +271,17 @@ export default function Home() {
       {/* Outer background for desktop views */}
       <div className="fixed inset-0 pointer-events-none bg-gradient-to-tr from-[#1A1820] to-[#0D0C10]" />
       
-      {/* iPhone 15 Pro Max Ratio Container (approx 430px wide) */}
+      {/* iPhone 15 Pro Max Ratio Container */}
       <div className={cn(
         "relative w-full max-w-[430px] h-full md:h-[92vh] flex flex-col overflow-hidden transition-all duration-300 md:rounded-[3.5rem] md:shadow-[0_0_80px_rgba(0,0,0,0.6)] md:border-[12px] md:border-[#1E1C24] md:my-auto",
         appTextColor === 'white' ? "text-white" : "text-black"
       )}>
-        {/* Dynamic App Background */}
+        {/* Dynamic App Background - Fixed Layering */}
         <div 
-          className="absolute inset-0 -z-10 transition-colors duration-1000 ease-in-out" 
+          className="absolute inset-0 -z-20 transition-colors duration-700 ease-in-out" 
           style={{ backgroundColor: appBackgroundColor }} 
         />
-        <div className="absolute top-0 left-0 right-0 h-[50%] bg-gradient-to-b from-white/10 to-transparent -z-10 blur-3xl opacity-50" />
+        <div className="absolute top-0 left-0 right-0 h-[50%] bg-gradient-to-b from-white/5 to-transparent -z-10 blur-3xl opacity-30 pointer-events-none" />
         
         {/* Main Content Area */}
         <div className="flex-1 overflow-hidden relative">
@@ -314,7 +314,7 @@ export default function Home() {
         <Navigation activePage={activePage} setActivePage={setActivePage} />
         
         {/* iOS Home Indicator (visual only) */}
-        <div className="hidden md:block absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1.5 bg-white/20 rounded-full z-50" />
+        <div className="hidden md:block absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1.5 bg-white/10 rounded-full z-50 pointer-events-none" />
       </div>
     </div>
   )
