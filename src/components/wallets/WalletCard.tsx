@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react'
@@ -42,7 +41,10 @@ export const WalletCard: React.FC<WalletCardProps> = ({
       }}
     >
       {/* Background Icon/Emoji */}
-      <div className="absolute top-0 right-0 p-8 select-none grayscale flex items-center justify-center">
+      <div className={cn(
+        "absolute top-0 right-0 p-8 select-none flex items-center justify-center",
+        wallet.iconType === 'icon' && "grayscale"
+      )}>
         {wallet.iconType === 'emoji' ? (
           <span className="text-5xl opacity-100 filter blur-[0.5px] leading-none">
             {wallet.icon}
