@@ -1,12 +1,10 @@
 "use client"
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import { Wallet, Transaction } from '@/lib/types'
-import { summarizeFinancialActivity, SummarizeFinancialActivityOutput } from '@/ai/flows/summarize-financial-activity-flow'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts'
-import { Sparkles, TrendingUp, TrendingDown, Wallet as WalletIcon, Calendar } from 'lucide-react'
+import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts'
+import { TrendingUp, TrendingDown, Wallet as WalletIcon, Calendar, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
@@ -18,87 +16,98 @@ interface InsightsPageProps {
 type Period = 'all-time' | 'yearly' | 'monthly'
 
 export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transactions }) => {
-  const [summary, setSummary] = useState<SummarizeFinancialActivityOutput | null>(null)
-  const [loading, setLoading] = useState(true)
   const [period, setPeriod] = useState<Period>('all-time')
   const [chartType, setChartType] = useState<'income' | 'expense'>('expense')
 
-  // Calculate dynamic date range based on selected period
-  const dateRange = useMemo(() => {
+  // Calculate filtered data and stats based on the selected period
+  const stats = useMemo(() => {
     const now = new Date()
-    const endDate = now.toISOString().split('T')[0]
-    let startDate = '1970-01-01'
+    let startDate: Date | null = null
 
     if (period === 'yearly') {
-      startDate = new Date(now.getFullYear(), 0, 1).toISOString().split('T')[0]
+      startDate = new Date(now.getFullYear(), 0, 1)
     } else if (period === 'monthly') {
-      startDate = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1)
     }
 
-    return { startDate, endDate }
-  }, [period])
+    const filteredTransactions = transactions.filter(t => {
+      if (!startDate) return true
+      return new Date(t.date) >= startDate
+    })
 
-  useEffect(() => {
-    const fetchSummary = async () => {
-      if (wallets.length === 0) {
-        setLoading(false)
-        return
-      }
+    let totalIncome = 0
+    let totalExpenses = 0
+    const incomeByWallet: Record<string, number> = {}
+    const expenseByWallet: Record<string, number> = {}
 
-      setLoading(true)
-      try {
-        const result = await summarizeFinancialActivity({
-          startDate: dateRange.startDate,
-          endDate: dateRange.endDate,
-          wallets: wallets.map(w => ({
-            id: w.id,
-            name: w.name,
-            balance: w.balance,
-            goalAmount: w.goalAmount
-          })),
-          transactions: transactions.map(t => ({
-            id: t.id,
-            type: t.type,
-            amount: t.amount,
-            description: t.description,
-            date: t.date,
-            walletAllocations: t.walletAllocations
-          }))
+    // Initialize distributions
+    wallets.forEach(w => {
+      incomeByWallet[w.name] = 0
+      expenseByWallet[w.name] = 0
+    })
+
+    filteredTransactions.forEach(t => {
+      if (t.type === 'income') {
+        totalIncome += t.amount
+        t.walletAllocations.forEach(alloc => {
+          const wallet = wallets.find(w => w.id === alloc.walletId)
+          if (wallet) {
+            incomeByWallet[wallet.name] = (incomeByWallet[wallet.name] || 0) + alloc.amount
+          }
         })
-        setSummary(result)
-      } catch (error) {
-        console.error("AI Insight Error:", error)
-      } finally {
-        setLoading(false)
+      } else {
+        totalExpenses += t.amount
+        t.walletAllocations.forEach(alloc => {
+          const wallet = wallets.find(w => w.id === alloc.walletId)
+          if (wallet) {
+            expenseByWallet[wallet.name] = (expenseByWallet[wallet.name] || 0) + alloc.amount
+          }
+        })
       }
+    })
+
+    const incomeDistribution = Object.entries(incomeByWallet).map(([name, amount]) => ({
+      walletName: name,
+      amount
+    }))
+
+    const expenseDistribution = Object.entries(expenseByWallet).map(([name, amount]) => ({
+      walletName: name,
+      amount
+    }))
+
+    // Basic insights logic
+    const netChange = totalIncome - totalExpenses
+    const keyTrends = []
+    if (netChange > 0) keyTrends.push(`You have a positive net balance of €${netChange.toLocaleString()} for this period.`)
+    else if (netChange < 0) keyTrends.push(`Your spending exceeds income by €${Math.abs(netChange).toLocaleString()} for this period.`)
+    
+    const topExpenseWallet = [...expenseDistribution].sort((a, b) => b.amount - a.amount)[0]
+    if (topExpenseWallet && topExpenseWallet.amount > 0) {
+      keyTrends.push(`Most of your expenses originated from the ${topExpenseWallet.walletName} wallet.`)
     }
 
-    fetchSummary()
-  }, [wallets, transactions, dateRange])
+    return {
+      totalIncome,
+      totalExpenses,
+      netChange,
+      incomeDistribution,
+      expenseDistribution,
+      keyTrends
+    }
+  }, [period, transactions, wallets])
 
   const pieData = useMemo(() => {
-    if (!summary) return []
     return chartType === 'income' 
-      ? summary.incomeDistributionByWallet.filter(d => d.amount > 0)
-      : summary.expenseDistributionByWallet.filter(d => d.amount > 0)
-  }, [summary, chartType])
+      ? stats.incomeDistribution.filter(d => d.amount > 0)
+      : stats.expenseDistribution.filter(d => d.amount > 0)
+  }, [stats, chartType])
 
-  if (loading && !summary) {
-    return (
-      <div className="p-6 space-y-6 animate-fade-in pt-12">
-        <Skeleton className="h-12 w-48 bg-white/5" />
-        <Skeleton className="h-10 w-full bg-white/5 rounded-full" />
-        <Skeleton className="h-40 w-full bg-white/5" />
-        <Skeleton className="h-64 w-full bg-white/5" />
-      </div>
-    )
-  }
-
-  if (!summary && !loading) {
+  if (wallets.length === 0 && transactions.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-12 text-center pt-24">
         <WalletIcon size={48} className="mb-4 opacity-20" />
-        <p>Add some wallets and transactions to see AI-powered financial insights.</p>
+        <p>Add some wallets and transactions to see your financial insights.</p>
       </div>
     )
   }
@@ -121,20 +130,17 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transaction
       </header>
 
       <main className="flex-1 overflow-y-auto px-6 pb-32 space-y-6 no-scrollbar relative">
-        {loading && (
-          <div className="absolute inset-x-6 top-0 z-20 flex justify-center">
-            <div className="bg-accent px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest animate-pulse shadow-lg">Updating...</div>
-          </div>
-        )}
-
-        {/* AI Summary Card */}
-        <Card className="apple-glass bg-accent/10 border-accent/20">
+        {/* Summary Card */}
+        <Card className="apple-glass bg-white/5 border-white/10">
           <CardHeader className="flex flex-row items-center gap-2 pb-2">
-            <Sparkles className="text-accent h-5 w-5" />
-            <CardTitle className="text-lg">AI Financial Analysis</CardTitle>
+            <Info className="text-accent h-5 w-5" />
+            <CardTitle className="text-lg">Financial Summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm leading-relaxed text-foreground/80">{summary?.summary}</p>
+            <p className="text-sm leading-relaxed text-foreground/80">
+              For this {period === 'all-time' ? 'all-time period' : period === 'yearly' ? 'year' : 'month'}, 
+              your net change is <span className={cn("font-bold", stats.netChange >= 0 ? "text-emerald-400" : "text-rose-400")}>€{stats.netChange.toLocaleString()}</span>.
+            </p>
           </CardContent>
         </Card>
 
@@ -146,7 +152,7 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transaction
                 <TrendingUp size={14} />
                 <span className="text-[10px] font-bold uppercase tracking-wider">Income</span>
               </div>
-              <p className="text-2xl font-bold tracking-tighter">€{summary?.totalIncome.toLocaleString()}</p>
+              <p className="text-2xl font-bold tracking-tighter">€{stats.totalIncome.toLocaleString()}</p>
             </CardContent>
           </Card>
           <Card className="bg-white/5 border-white/5 rounded-2xl">
@@ -155,7 +161,7 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transaction
                 <TrendingDown size={14} />
                 <span className="text-[10px] font-bold uppercase tracking-wider">Expenses</span>
               </div>
-              <p className="text-2xl font-bold tracking-tighter">€{summary?.totalExpenses.toLocaleString()}</p>
+              <p className="text-2xl font-bold tracking-tighter">€{stats.totalExpenses.toLocaleString()}</p>
             </CardContent>
           </Card>
         </div>
@@ -231,18 +237,20 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transaction
           </Card>
         </div>
 
-        {/* Trends */}
+        {/* Observations */}
         <Card className="bg-white/5 border-white/5 rounded-3xl">
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Key Observations</CardTitle>
+            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Period Observations</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {summary?.keyTrends.map((trend, i) => (
+            {stats.keyTrends.length > 0 ? stats.keyTrends.map((trend, i) => (
               <div key={i} className="flex gap-3 text-sm bg-white/5 p-3 rounded-2xl border border-white/5">
                 <div className="h-1.5 w-1.5 rounded-full bg-accent mt-2 shrink-0" />
                 <p className="text-white/80">{trend}</p>
               </div>
-            ))}
+            )) : (
+              <p className="text-xs text-muted-foreground italic">No specific trends observed for this period.</p>
+            )}
           </CardContent>
         </Card>
 
@@ -252,14 +260,14 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transaction
           <Card className="bg-white/5 border-white/5 rounded-3xl p-6">
             <div className="h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={summary?.expenseDistributionByWallet}>
+                <BarChart data={stats.expenseDistribution}>
                   <XAxis dataKey="walletName" hide />
                   <Tooltip 
                     cursor={{ fill: 'transparent' }}
                     contentStyle={{ backgroundColor: '#1F1D2B', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
                   />
                   <Bar dataKey="amount" radius={[8, 8, 8, 8]}>
-                    {summary?.expenseDistributionByWallet.map((entry, index) => {
+                    {stats.expenseDistribution.map((entry, index) => {
                       const wallet = wallets.find(w => w.name === entry.walletName);
                       return <Cell key={`cell-${index}`} fill={wallet?.color || '#2673DE'} />
                     })}
