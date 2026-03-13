@@ -6,11 +6,12 @@ import { WalletsPage } from '@/components/wallets/WalletsPage'
 import { InsightsPage } from '@/components/insights/InsightsPage'
 import { TransactionsPage } from '@/components/transactions/TransactionsPage'
 import { AuthPage } from '@/components/auth/AuthPage'
-import { Wallet, Transaction } from '@/lib/types'
+import { Wallet, Transaction, UserProfile } from '@/lib/types'
 import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase'
-import { collection, doc, setDoc, addDoc, serverTimestamp, query, orderBy } from 'firebase/firestore'
+import { collection, doc, setDoc, addDoc, deleteDoc, serverTimestamp, query, orderBy } from 'firebase/firestore'
 import { errorEmitter } from '@/firebase/error-emitter'
 import { FirestorePermissionError } from '@/firebase/errors'
+import { cn } from '@/lib/utils'
 
 type NavPage = 'wallets' | 'insights' | 'transactions'
 
@@ -35,34 +36,39 @@ export default function Home() {
   }, [firestore, userId])
   const { data: transactions } = useCollection<Transaction>(transactionsQuery)
 
-  // Fetch User Profile for backdrop color persistence
+  // Fetch User Profile for preferences
   const profileRef = useMemoFirebase(() => {
     if (!firestore || !userId) return null
     return doc(firestore, 'users', userId)
   }, [firestore, userId])
-  const { data: profile } = useDoc<any>(profileRef)
+  const { data: profile } = useDoc<UserProfile>(profileRef)
 
   const [backdropColor, setBackdropColor] = useState('#26222B')
+  const [appTextColor, setAppTextColor] = useState<'white' | 'black'>('white')
 
-  // Sync backdrop color from Firestore whenever it changes
+  // Sync preferences from Firestore
   useEffect(() => {
     if (profile?.backdropColor) {
       setBackdropColor(profile.backdropColor)
     }
+    if (profile?.appTextColor) {
+      setAppTextColor(profile.appTextColor)
+    }
   }, [profile])
 
-  const handleBackdropColorChange = (color: string) => {
+  const handlePreferenceChange = (updates: Partial<UserProfile>) => {
     if (!firestore || !userId) return
-    setBackdropColor(color)
+    
+    if (updates.backdropColor) setBackdropColor(updates.backdropColor)
+    if (updates.appTextColor) setAppTextColor(updates.appTextColor)
     
     const userRef = doc(firestore, 'users', userId)
-    // Always include 'id' to satisfy the security rule for creation/merging
-    setDoc(userRef, { backdropColor: color, id: userId }, { merge: true })
+    setDoc(userRef, { ...updates, id: userId }, { merge: true })
       .catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: userRef.path,
           operation: 'update',
-          requestResourceData: { backdropColor: color, id: userId }
+          requestResourceData: { ...updates, id: userId }
         }))
       })
   }
@@ -84,6 +90,17 @@ export default function Home() {
         path: walletsRef.path,
         operation: 'create',
         requestResourceData: walletData
+      }))
+    })
+  }
+
+  const deleteWallet = (walletId: string) => {
+    if (!firestore || !userId) return
+    const walletRef = doc(firestore, 'users', userId, 'wallets', walletId)
+    deleteDoc(walletRef).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: walletRef.path,
+        operation: 'delete'
       }))
     })
   }
@@ -112,7 +129,7 @@ export default function Home() {
       }))
     })
 
-    // Update wallet balances automatically across all affected wallets
+    // Update wallet balances automatically
     newTx.walletAllocations.forEach(allocation => {
       const wallet = wallets.find(w => w.id === allocation.walletId)
       if (wallet) {
@@ -132,6 +149,42 @@ export default function Home() {
     })
   }
 
+  const deleteTransaction = (transactionId: string) => {
+    if (!firestore || !userId || !transactions || !wallets) return
+    
+    const tx = transactions.find(t => t.id === transactionId)
+    if (!tx) return
+
+    const txRef = doc(firestore, 'users', userId, 'transactions', transactionId)
+    
+    // Reverse the balance changes before deleting
+    tx.walletAllocations.forEach(allocation => {
+      const wallet = wallets.find(w => w.id === allocation.walletId)
+      if (wallet) {
+        // Reverse: if it was income (add), we subtract. if it was expense (sub), we add.
+        const change = tx.type === 'income' ? -allocation.amount : allocation.amount
+        const newBalance = wallet.balance + change
+        const walletRef = doc(firestore, 'users', userId, 'wallets', wallet.id)
+        
+        setDoc(walletRef, { balance: newBalance }, { merge: true })
+          .catch(async () => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: walletRef.path,
+              operation: 'update',
+              requestResourceData: { balance: newBalance }
+            }))
+          })
+      }
+    })
+
+    deleteDoc(txRef).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: txRef.path,
+        operation: 'delete'
+      }))
+    })
+  }
+
   if (isUserLoading) {
     return (
       <div className="h-full flex items-center justify-center bg-[#26222B]">
@@ -148,7 +201,10 @@ export default function Home() {
   }
 
   return (
-    <div className="relative h-full flex flex-col max-w-lg mx-auto overflow-hidden">
+    <div className={cn(
+      "relative h-full flex flex-col max-w-lg mx-auto overflow-hidden transition-colors duration-300",
+      appTextColor === 'white' ? "text-white" : "text-black"
+    )}>
       <div 
         className="fixed inset-0 -z-10 transition-colors duration-1000 ease-in-out" 
         style={{ backgroundColor: backdropColor }} 
@@ -160,8 +216,11 @@ export default function Home() {
           <WalletsPage 
             wallets={wallets || []} 
             onAddWallet={addWallet} 
+            onDeleteWallet={deleteWallet}
             backdropColor={backdropColor}
-            onBackdropColorChange={handleBackdropColorChange}
+            onBackdropColorChange={(c) => handlePreferenceChange({ backdropColor: c })}
+            appTextColor={appTextColor}
+            onTextColorChange={(t) => handlePreferenceChange({ appTextColor: t })}
           />
         )}
         {activePage === 'insights' && <InsightsPage wallets={wallets || []} transactions={transactions || []} />}
@@ -170,6 +229,7 @@ export default function Home() {
             wallets={wallets || []} 
             transactions={transactions || []} 
             onAddTransaction={addTransaction} 
+            onDeleteTransaction={deleteTransaction}
           />
         )}
       </div>

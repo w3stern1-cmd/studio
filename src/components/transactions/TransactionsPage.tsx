@@ -1,9 +1,9 @@
 "use client"
 
 import React, { useState, useEffect } from 'react'
-import { Wallet, Transaction, TransactionType, Frequency, WalletAllocation } from '@/lib/types'
+import { Wallet, Transaction, TransactionType, Frequency } from '@/lib/types'
 import { Button } from '@/components/ui/button'
-import { Plus, Search, Calendar, Repeat, Trash2, LayoutGrid } from 'lucide-react'
+import { Plus, Search, Calendar, Repeat, Trash2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,9 +16,15 @@ interface TransactionsPageProps {
   wallets: Wallet[]
   transactions: Transaction[]
   onAddTransaction: (tx: Partial<Transaction>) => void
+  onDeleteTransaction: (id: string) => void
 }
 
-export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, transactions, onAddTransaction }) => {
+export const TransactionsPage: React.FC<TransactionsPageProps> = ({ 
+  wallets, 
+  transactions, 
+  onAddTransaction,
+  onDeleteTransaction
+}) => {
   const [isAddOpen, setIsAddOpen] = useState(false)
   const { toast } = useToast()
   
@@ -308,12 +314,22 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ wallets, tra
                       </div>
                     </div>
                   </div>
-                  <p className={cn(
-                    "font-bold text-lg tabular-nums",
-                    tx.type === 'income' ? "text-emerald-400" : "text-white"
-                  )}>
-                    {tx.type === 'income' ? '+' : '-'}€{tx.amount.toLocaleString()}
-                  </p>
+                  <div className="flex items-center gap-4">
+                    <p className={cn(
+                      "font-bold text-lg tabular-nums",
+                      tx.type === 'income' ? "text-emerald-400" : "text-white/80"
+                    )}>
+                      {tx.type === 'income' ? '+' : '-'}€{tx.amount.toLocaleString()}
+                    </p>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      onClick={() => onDeleteTransaction(tx.id)}
+                      className="h-8 w-8 text-white/20 hover:text-rose-400 transition-colors"
+                    >
+                      <Trash2 size={14} />
+                    </Button>
+                  </div>
                 </div>
               )
             })}

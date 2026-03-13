@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react'
@@ -37,8 +36,8 @@ export const WalletCard: React.FC<WalletCardProps> = ({
         transform: isActive ? 'translateY(-20px)' : 'translateY(0)',
       }}
     >
-      {/* Emoji Background - Set to 50% opacity */}
-      <div className="absolute top-0 right-0 p-8 opacity-50 select-none">
+      {/* Emoji Background - Set to 100% opacity and Greyscale */}
+      <div className="absolute top-0 right-0 p-8 opacity-100 select-none grayscale">
         <div className="text-8xl filter blur-[1px]">{wallet.icon}</div>
       </div>
 

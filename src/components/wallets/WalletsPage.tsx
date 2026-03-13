@@ -4,26 +4,33 @@ import React, { useState } from 'react'
 import { Wallet } from '@/lib/types'
 import { WalletCard } from './WalletCard'
 import { Button } from '@/components/ui/button'
-import { Plus, Settings2, Info, LogOut } from 'lucide-react'
+import { Plus, Settings2, Info, LogOut, Trash2, Moon, Sun } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useAuth } from '@/firebase'
 import { signOut } from 'firebase/auth'
+import { Switch } from '@/components/ui/switch'
 
 interface WalletsPageProps {
   wallets: Wallet[]
   onAddWallet: (wallet: Partial<Wallet>) => void
+  onDeleteWallet: (id: string) => void
   backdropColor?: string
   onBackdropColorChange?: (color: string) => void
+  appTextColor?: 'white' | 'black'
+  onTextColorChange?: (color: 'white' | 'black') => void
 }
 
 export const WalletsPage: React.FC<WalletsPageProps> = ({ 
   wallets, 
   onAddWallet, 
+  onDeleteWallet,
   backdropColor = '#26222B',
-  onBackdropColorChange 
+  onBackdropColorChange,
+  appTextColor = 'white',
+  onTextColorChange
 }) => {
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null)
@@ -51,6 +58,13 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
 
   const handleSignOut = () => {
     signOut(auth)
+  }
+
+  const handleDeleteActiveWallet = () => {
+    if (activeWalletId) {
+      onDeleteWallet(activeWalletId)
+      setActiveWalletId(null)
+    }
   }
 
   return (
@@ -85,6 +99,21 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                     >
                       Reset
                     </Button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="grid gap-1">
+                    <Label className="text-xs font-medium text-white/70">Text Color</Label>
+                    <p className="text-[10px] text-white/40">{appTextColor === 'white' ? 'White Text' : 'Black Text'}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Sun size={14} className={appTextColor === 'black' ? "text-accent" : "text-white/20"} />
+                    <Switch 
+                      checked={appTextColor === 'black'} 
+                      onCheckedChange={(checked) => onTextColorChange?.(checked ? 'black' : 'white')}
+                    />
+                    <Moon size={14} className={appTextColor === 'white' ? "text-accent" : "text-white/20"} />
                   </div>
                 </div>
 
@@ -182,13 +211,24 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
         )}
 
         {activeWalletId && (
-          <div className="mt-8 animate-fade-in p-4 apple-glass rounded-3xl bg-white/5 border-white/5 text-center">
-            <div className="flex items-center justify-center gap-2 text-accent mb-2">
-              <span className="text-xs font-bold uppercase tracking-widest flex items-center gap-1.5">
-                <Info size={14} /> Active Account
-              </span>
+          <div className="mt-8 animate-fade-in p-6 apple-glass rounded-[2rem] bg-white/5 border-white/5 space-y-4">
+            <div className="text-center">
+              <div className="flex items-center justify-center gap-2 text-accent mb-2">
+                <span className="text-xs font-bold uppercase tracking-widest flex items-center gap-1.5">
+                  <Info size={14} /> Account Details
+                </span>
+              </div>
+              <p className="text-sm opacity-60">This wallet is currently active. You can delete it below if needed.</p>
             </div>
-            <p className="text-sm text-muted-foreground">This wallet is currently focused. Tap again to collapse.</p>
+            
+            <Button 
+              variant="destructive" 
+              className="w-full h-12 rounded-2xl gap-2 font-bold"
+              onClick={handleDeleteActiveWallet}
+            >
+              <Trash2 size={18} />
+              Delete Wallet
+            </Button>
           </div>
         )}
       </main>

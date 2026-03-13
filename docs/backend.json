@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "User": {
@@ -36,6 +35,11 @@
           "type": "string",
           "description": "Hexadecimal color code for the user's selected app accent color."
         },
+        "appTextColor": {
+          "type": "string",
+          "description": "The chosen text color for the application ('white' or 'black').",
+          "enum": ["white", "black"]
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp when the user account was created.",
@@ -50,10 +54,6 @@
       "required": [
         "id",
         "email",
-        "appTheme",
-        "appBackgroundColor",
-        "appPrimaryColor",
-        "appAccentColor",
         "createdAt",
         "updatedAt"
       ]
@@ -229,36 +229,6 @@
         "isRecurringInstance",
         "createdAt",
         "updatedAt"
-      ]
-    },
-    "TransactionAllocation": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "TransactionAllocation",
-      "type": "object",
-      "description": "Details how a specific Transaction's total amount is distributed to or from one of the user's Wallets.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the TransactionAllocation entity."
-        },
-        "transactionId": {
-          "type": "string",
-          "description": "Reference to the Transaction this allocation belongs to. (Relationship: Transaction 1:N TransactionAllocation)"
-        },
-        "walletId": {
-          "type": "string",
-          "description": "Reference to the Wallet affected by this allocation. (Relationship: Wallet 1:N TransactionAllocation)"
-        },
-        "amount": {
-          "type": "number",
-          "description": "The specific portion of the transaction's total amount allocated to/from this wallet. This amount is always positive; the parent transaction's type ('income'/'expense') dictates if it's an inflow or outflow relative to the wallet."
-        }
-      },
-      "required": [
-        "id",
-        "transactionId",
-        "walletId",
-        "amount"
       ]
     }
   },

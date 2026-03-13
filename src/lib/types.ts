@@ -5,6 +5,7 @@ export type Wallet = {
   goalAmount?: number;
   color: string;
   icon: string; // Emoji or Lucide icon name
+  userId: string;
 };
 
 export type TransactionType = 'income' | 'expense';
@@ -26,4 +27,11 @@ export type Transaction = {
   frequency?: Frequency;
   walletAllocations: WalletAllocation[];
   category?: string;
+  userId: string;
+};
+
+export type UserProfile = {
+  id: string;
+  backdropColor?: string;
+  appTextColor?: 'white' | 'black';
 };
