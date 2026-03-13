@@ -157,8 +157,9 @@ export default function Home() {
     const index = wallets.findIndex(w => w.id === walletId)
     if (index === -1) return
     
-    // forward moves towards the user (higher index in the stack)
-    // backward moves away from the user (lower index in the stack)
+    // In our stacked list: 
+    // Index 0 is the bottom card (farthest back).
+    // Index length-1 is the top card (closest to user).
     if (direction === 'backward' && index === 0) return
     if (direction === 'forward' && index === wallets.length - 1) return
 
@@ -169,9 +170,26 @@ export default function Home() {
     const currentRef = doc(firestore, 'users', userId, 'wallets', currentWallet.id)
     const otherRef = doc(firestore, 'users', userId, 'wallets', otherWallet.id)
 
+    // Ensure we have numbers for orderIndex, fallback to array index if missing
+    const currentOrder = typeof currentWallet.orderIndex === 'number' ? currentWallet.orderIndex : index
+    const otherOrder = typeof otherWallet.orderIndex === 'number' ? otherWallet.orderIndex : targetIndex
+
     // Swap orderIndex values
-    updateDoc(currentRef, { orderIndex: otherWallet.orderIndex })
-    updateDoc(otherRef, { orderIndex: currentWallet.orderIndex })
+    updateDoc(currentRef, { orderIndex: otherOrder }).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: currentRef.path,
+        operation: 'update',
+        requestResourceData: { orderIndex: otherOrder }
+      }))
+    })
+    
+    updateDoc(otherRef, { orderIndex: currentOrder }).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: otherRef.path,
+        operation: 'update',
+        requestResourceData: { orderIndex: currentOrder }
+      }))
+    })
   }
 
   const addTransaction = (txData: Partial<Transaction>) => {
