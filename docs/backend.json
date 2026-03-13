@@ -1,124 +1,536 @@
 {
   "entities": {
-    "Wallet": {
-      "title": "Wallet",
-      "description": "A financial account or wallet representing a user's fund.",
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
       "type": "object",
+      "description": "Represents an authenticated user of the AuraFlow application, holding user-specific preferences and serving as the root for all user-owned data.",
       "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address, primarily used for authentication and identification.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name, which might be provided by the authentication system or set by the user."
+        },
+        "appTheme": {
+          "type": "string",
+          "description": "The chosen theme for the application (e.g., 'dark', 'light')."
+        },
+        "appBackgroundColor": {
+          "type": "string",
+          "description": "Hexadecimal color code for the user's selected app background."
+        },
+        "appPrimaryColor": {
+          "type": "string",
+          "description": "Hexadecimal color code for the user's selected app primary color."
+        },
+        "appAccentColor": {
+          "type": "string",
+          "description": "Hexadecimal color code for the user's selected app accent color."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user account information was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "appTheme",
+        "appBackgroundColor",
+        "appPrimaryColor",
+        "appAccentColor",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Wallet": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Wallet",
+      "type": "object",
+      "description": "Represents a virtual 'wallet' where users can manage their Euro balances, set goals, and customize its appearance.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Wallet entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who owns this wallet. (Relationship: User 1:N Wallet)"
+        },
         "name": {
           "type": "string",
-          "description": "The name of the wallet."
-        },
-        "balance": {
-          "type": "number",
-          "description": "The current balance of the wallet."
+          "description": "Customizable name given to the wallet by the user."
         },
         "goalAmount": {
           "type": "number",
-          "description": "An optional target goal for this wallet."
+          "description": "The target financial goal amount for this wallet, displayed as (current amount)/(goal)."
         },
         "color": {
           "type": "string",
-          "description": "The hex color code for the wallet UI."
+          "description": "Hexadecimal color code chosen by the user for the wallet's appearance."
         },
-        "icon": {
+        "iconType": {
           "type": "string",
-          "description": "The emoji icon representing the wallet."
+          "description": "Specifies the type of icon used for the wallet ('builtin' for sleek Apple-styled icons, or 'emoji' for keyboard emojis)."
+        },
+        "iconValue": {
+          "type": "string",
+          "description": "The actual value representing the wallet's icon (e.g., an internal ID for a built-in icon, or the emoji character itself)."
+        },
+        "orderIndex": {
+          "type": "number",
+          "description": "An optional numerical index to define the display order of wallets in the UI."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the wallet was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the wallet's information was last updated.",
+          "format": "date-time"
         }
       },
       "required": [
+        "id",
+        "userId",
         "name",
-        "balance",
+        "goalAmount",
         "color",
-        "icon"
+        "iconType",
+        "iconValue",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Category",
+      "type": "object",
+      "description": "Represents a categorization for transactions (e.g., 'Groceries', 'Salary'), which can be system-defined or user-created.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Category entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who created this category. Null if it's a system-defined category. (Relationship: User 1:N Category)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the category (e.g., 'Food', 'Rent', 'Freelance Income')."
+        },
+        "type": {
+          "type": "string",
+          "description": "Indicates if the category applies to 'income', 'expense', or 'both' types of transactions."
+        },
+        "isSystemDefined": {
+          "type": "boolean",
+          "description": "A boolean indicating whether this category is a default, system-provided category or a user-created one."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the category was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the category's information was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "isSystemDefined",
+        "createdAt",
+        "updatedAt"
       ]
     },
     "Transaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Transaction",
-      "description": "A record of an income or expense event.",
       "type": "object",
+      "description": "Records a single, one-time financial event, either an income or an expense, detailing its impact across wallets.",
       "properties": {
-        "type": {
+        "id": {
           "type": "string",
-          "enum": [
-            "income",
-            "expense"
-          ],
-          "description": "Whether the transaction is income or an expense."
+          "description": "Unique identifier for the Transaction entity."
         },
-        "amount": {
-          "type": "number",
-          "description": "The total amount of the transaction."
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who recorded this transaction. (Relationship: User 1:N Transaction)"
         },
         "description": {
           "type": "string",
-          "description": "A description of the transaction."
+          "description": "A user-provided description of the transaction."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total monetary amount of this transaction (always positive)."
+        },
+        "type": {
+          "type": "string",
+          "description": "The nature of the transaction: 'income' or 'expense'."
         },
         "date": {
           "type": "string",
-          "format": "date",
-          "description": "The date the transaction occurred (YYYY-MM-DD)."
+          "description": "The specific date and time when the transaction occurred.",
+          "format": "date-time"
         },
-        "isRecurring": {
+        "isRecurringInstance": {
           "type": "boolean",
-          "description": "Whether the transaction repeats."
+          "description": "A boolean indicating if this transaction is an instance generated from a recurring scheduled transaction."
         },
-        "frequency": {
+        "scheduledTransactionId": {
           "type": "string",
-          "description": "The frequency if recurring."
+          "description": "Optional reference to the ScheduledTransaction entity if this transaction is an instance of a recurring schedule. (Relationship: ScheduledTransaction 1:N Transaction)"
         },
-        "walletAllocations": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "walletId": {
-                "type": "string"
-              },
-              "amount": {
-                "type": "number"
-              }
-            }
-          }
+        "categoryId": {
+          "type": "string",
+          "description": "Optional reference to a Category for this transaction. (Relationship: Category 1:N Transaction)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the transaction was recorded.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the transaction's information was last updated.",
+          "format": "date-time"
         }
       },
       "required": [
-        "type",
-        "amount",
+        "id",
+        "userId",
         "description",
+        "totalAmount",
+        "type",
         "date",
-        "walletAllocations"
+        "isRecurringInstance",
+        "createdAt",
+        "updatedAt"
       ]
     },
-    "UserProfile": {
-      "title": "UserProfile",
-      "description": "User-specific configuration and profile data.",
+    "TransactionAllocation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TransactionAllocation",
       "type": "object",
+      "description": "Details how a specific Transaction's total amount is distributed to or from one of the user's Wallets.",
       "properties": {
-        "backdropColor": {
+        "id": {
           "type": "string",
-          "description": "The custom background color selected by the user."
+          "description": "Unique identifier for the TransactionAllocation entity."
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "Reference to the Transaction this allocation belongs to. (Relationship: Transaction 1:N TransactionAllocation)"
+        },
+        "walletId": {
+          "type": "string",
+          "description": "Reference to the Wallet affected by this allocation. (Relationship: Wallet 1:N TransactionAllocation)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The specific portion of the transaction's total amount allocated to/from this wallet. This amount is always positive; the parent transaction's type ('income'/'expense') dictates if it's an inflow or outflow relative to the wallet."
         }
-      }
+      },
+      "required": [
+        "id",
+        "transactionId",
+        "walletId",
+        "amount"
+      ]
+    },
+    "ScheduledTransaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ScheduledTransaction",
+      "type": "object",
+      "description": "Defines a template for recurring financial events (income or expense) that generate actual Transaction records at specified intervals.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ScheduledTransaction entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who created this recurring transaction schedule. (Relationship: User 1:N ScheduledTransaction)"
+        },
+        "description": {
+          "type": "string",
+          "description": "A description for the recurring financial event."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total monetary amount for each occurrence of this recurring transaction (always positive)."
+        },
+        "type": {
+          "type": "string",
+          "description": "The nature of the recurring event: 'income' or 'expense'."
+        },
+        "frequencyType": {
+          "type": "string",
+          "description": "The recurrence pattern: 'daily', 'weekly', 'biweekly', 'monthly', or 'specificDayOfMonth'."
+        },
+        "frequencyValue": {
+          "type": "string",
+          "description": "A value specific to the frequency type (e.g., day of the week for 'weekly', day of the month for 'monthly')."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The date from which the recurring transactions begin.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Optional date when the recurring transactions should cease.",
+          "format": "date-time"
+        },
+        "nextOccurrenceDate": {
+          "type": "string",
+          "description": "The calculated date of the next upcoming transaction generated by this schedule, useful for automated processing.",
+          "format": "date-time"
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Optional reference to a Category for this recurring transaction. (Relationship: Category 1:N ScheduledTransaction)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the recurring schedule was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the recurring schedule's information was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "description",
+        "totalAmount",
+        "type",
+        "frequencyType",
+        "startDate",
+        "nextOccurrenceDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduledTransactionAllocation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ScheduledTransactionAllocation",
+      "type": "object",
+      "description": "Details how each occurrence of a ScheduledTransaction's total amount is distributed to or from one of the user's Wallets.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ScheduledTransactionAllocation entity."
+        },
+        "scheduledTransactionId": {
+          "type": "string",
+          "description": "Reference to the ScheduledTransaction this allocation belongs to. (Relationship: ScheduledTransaction 1:N ScheduledTransactionAllocation)"
+        },
+        "walletId": {
+          "type": "string",
+          "description": "Reference to the Wallet affected by this recurring allocation. (Relationship: Wallet 1:N ScheduledTransactionAllocation)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The specific portion of each recurring transaction's total amount allocated to/from this wallet. This amount is always positive; the parent scheduled transaction's type ('income'/'expense') dictates if it's an inflow or outflow relative to the wallet for each occurrence."
+        }
+      },
+      "required": [
+        "id",
+        "scheduledTransactionId",
+        "walletId",
+        "amount"
+      ]
     }
   },
   "auth": {
     "providers": [
-      "google.com"
+      "password",
+      "anonymous"
     ]
   },
   "firestore": {
-    "/users/{userId}": {
-      "schema": "UserProfile",
-      "description": "Store user settings like backdrop color."
-    },
-    "/users/{userId}/wallets/{walletId}": {
-      "schema": "Wallet",
-      "description": "The collection of wallets owned by the user."
-    },
-    "/users/{userId}/transactions/{transactionId}": {
-      "schema": "Transaction",
-      "description": "The history of transactions for the user."
-    }
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Root collection for all user profiles. Each document represents an authenticated user and stores their application preferences. Access is restricted to the owning user, identified by the `{userId}` wildcard matching `request.auth.uid`."
+        }
+      },
+      {
+        "path": "/users/{userId}/wallets/{walletId}",
+        "definition": {
+          "entityName": "Wallet",
+          "schema": {
+            "$ref": "#/backend/entities/Wallet"
+          },
+          "description": "Subcollection storing individual financial wallets created by a user. Ownership is derived from the parent `userId` in the path, ensuring Authorization Independence. Includes user-defined name, goal, and customization options.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this wallet."
+            },
+            {
+              "name": "walletId",
+              "description": "The unique identifier of the wallet."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/categories_system/{categoryId}",
+        "definition": {
+          "entityName": "Category",
+          "schema": {
+            "$ref": "#/backend/entities/Category"
+          },
+          "description": "Collection for system-defined categories that are globally available and read-only for all users. This supports structural segregation, ensuring a homogeneous security posture for system categories.",
+          "params": [
+            {
+              "name": "categoryId",
+              "description": "The unique identifier of the system-defined category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/categories/{categoryId}",
+        "definition": {
+          "entityName": "Category",
+          "schema": {
+            "$ref": "#/backend/entities/Category"
+          },
+          "description": "Subcollection for user-defined custom categories. Ownership is strictly tied to the `userId` in the path, enabling secure and private management of user-specific categories. This collection ensures structural segregation from system categories.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who created this category."
+            },
+            {
+              "name": "categoryId",
+              "description": "The unique identifier of the user-defined category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Subcollection for individual, one-time financial transactions (income or expense). Ownership is derived from the `userId` in the path, enabling robust, user-specific security rules without hierarchical lookups.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who recorded this transaction."
+            },
+            {
+              "name": "transactionId",
+              "description": "The unique identifier of the transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/transactions/{transactionId}/allocations/{allocationId}",
+        "definition": {
+          "entityName": "TransactionAllocation",
+          "schema": {
+            "$ref": "#/backend/entities/TransactionAllocation"
+          },
+          "description": "Subcollection detailing how a specific transaction's amount is distributed across one or more of the user's wallets. Authorization is independent, relying solely on the `userId` inherited from the parent path.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns the parent transaction."
+            },
+            {
+              "name": "transactionId",
+              "description": "The unique identifier of the parent transaction."
+            },
+            {
+              "name": "allocationId",
+              "description": "The unique identifier of the transaction allocation."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/scheduledTransactions/{scheduledTransactionId}",
+        "definition": {
+          "entityName": "ScheduledTransaction",
+          "schema": {
+            "$ref": "#/backend/entities/ScheduledTransaction"
+          },
+          "description": "Subcollection storing templates for recurring financial events. Ownership is linked to the `userId` in the path, ensuring Authorization Independence and simple security rule enforcement.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who created this scheduled transaction."
+            },
+            {
+              "name": "scheduledTransactionId",
+              "description": "The unique identifier of the scheduled transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/scheduledTransactions/{scheduledTransactionId}/allocations/{allocationId}",
+        "definition": {
+          "entityName": "ScheduledTransactionAllocation",
+          "schema": {
+            "$ref": "#/backend/entities/ScheduledTransactionAllocation"
+          },
+          "description": "Subcollection detailing how each occurrence of a scheduled transaction is distributed to/from the user's wallets. Authorization is independent, inheriting access control from the `userId` in the path.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns the parent scheduled transaction."
+            },
+            {
+              "name": "scheduledTransactionId",
+              "description": "The unique identifier of the parent scheduled transaction."
+            },
+            {
+              "name": "allocationId",
+              "description": "The unique identifier of the scheduled transaction allocation."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure for AuraFlow prioritizes secure, scalable, and debuggable design following the core principles. The primary strategy revolves around **Path-Based Ownership** and **Structural Segregation** to ensure Authorization Independence and support efficient QAPs (Query-Agnostic Permissions).\n\n**Authorization Independence:** All user-specific data is strictly nested under `/users/{userId}/` paths. This design inherently makes the `userId` (representing the document owner) available as a wildcard in the path for any document within a user's hierarchy (e.g., `userId` in `/users/{userId}/wallets/{walletId}`). Consequently, security rules can directly check `request.auth.uid == userId` without needing to perform `get()` operations on parent documents. This completely eliminates hierarchical authorization dependencies, simplifying rule logic, improving performance, and enabling atomic operations across related documents (e.g., creating a transaction and its allocations).\n\n**Structural Segregation for Categories:** The `Category` entity presents a unique challenge as it can be either system-defined or user-defined. To maintain a homogeneous security posture within collections, these are segregated into two distinct collections:\n1.  `/categories_system/{categoryId}`: These documents are read-only for all authenticated users, requiring no `userId` field as they are globally accessible.\n2.  `/users/{userId}/categories/{categoryId}`: These documents are owned and managed by individual users, ensuring clear ownership and write permissions tied to the `userId` in the path.\nThis segregation makes security rules for categories straightforward: one rule set for global read access, another for user-specific CRUD operations.\n\n**QAPs (Query-Agnostic Permissions):** The hierarchical `/users/{userId}/` structure facilitates secure `list` operations. Users can only query their own data by constructing queries like `/users/${request.auth.uid}/wallets` or `/users/${request.auth.uid}/transactions`. This inherently scopes queries to the authenticated user, preventing unauthorized data access or accidental exposure of other users' sensitive financial information. For system categories, the `/categories_system` collection is directly queryable by all users, as intended. This architecture ensures that security rules are not used as filters but rather as enforcers of explicitly granted permissions, leading to more robust and predictable authorization."
   }
 }

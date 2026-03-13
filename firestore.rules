@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * AuraFlow Security Rules
+     *
+     * CORE PHILOSOPHY:
+     * This ruleset implements a strict "Path-Based Ownership" model. All user-specific data is 
+     * nested under a root /users/{userId} document. Access control is primarily determined by 
+     * comparing the {userId} wildcard in the document path against the authenticated user's UID.
+     *
+     * DATA STRUCTURE:
+     * - /users/{userId}: The root profile and preference document.
+     * - /users/{userId}/...: Subcollections for Wallets, Categories, Transactions, and Schedules.
+     * - /categories_system: A top-level, read-only collection for shared application defaults.
+     *
+     * KEY SECURITY DECISIONS:
+     * - Authorization Independence: By nesting data under {userId}, we avoid expensive get() 
+     *   calls to parent documents for authorization.
+     * - Structural Segregation: System-defined categories are kept in a separate top-level 
+     *   collection from user-defined categories to simplify access logic.
+     * - Prototyping Flexibility: Rules strictly enforce 'who' can access data (Authorization) 
+     *   but are flexible regarding the specific schema of the data fields to allow rapid UI iteration.
+     * - Relational Integrity: On document creation, we enforce that internal 'userId' fields 
+     *   match the document path to ensure data consistency.
+     */
+
+    // --- Helper Functions ---
+
+    /** Checks if the request is from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** Checks if the authenticated user's UID matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** Checks if the user is the owner and the document already exists (for update/delete). */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for the root User document containing preferences and profile info.
+     * @path /users/{userId}
+     * @allow (create) if the auth UID matches the document ID.
+     * @deny (read) if a user tries to access a different user's profile.
+     * @principle Enforces strict self-ownership of the user profile.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description User-created financial wallets.
+       * @path /users/{userId}/wallets/{walletId}
+       * @allow (list) by the owner of the user path.
+       * @deny (write) if the userId in the data does not match the path owner.
+       * @principle Path-based ownership with relational integrity check.
+       */
+      match /wallets/{walletId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description User-defined custom transaction categories.
+       * @path /users/{userId}/categories/{categoryId}
+       * @allow (create) if the userId field matches the path.
+       * @deny (get) if an unauthenticated user or different user requests the doc.
+       * @principle Structural segregation of private vs system categories.
+       */
+      match /categories/{categoryId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description Individual financial transactions (income/expense).
+       * @path /users/{userId}/transactions/{transactionId}
+       * @allow (update) if the owner is modifying their own record.
+       * @deny (create) if the userId in the transaction data is spoofed.
+       * @principle Strict ownership inherited from the parent user path.
+       */
+      match /transactions/{transactionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description Allocations mapping transactions to specific wallets.
+         * @path /users/{userId}/transactions/{transactionId}/allocations/{allocationId}
+         * @allow (read) by the owner of the parent transaction.
+         * @deny (create) if the user is not the owner of the parent path.
+         * @principle Deeply nested path-based authorization.
+         */
+        match /allocations/{allocationId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId);
+          allow update: if isExistingOwner(userId);
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+
+      /**
+       * @description Templates for recurring financial events.
+       * @path /users/{userId}/scheduledTransactions/{scheduledTransactionId}
+       * @allow (create) if the owner links the schedule to their own userId.
+       * @deny (delete) if requested by any user other than the owner.
+       * @principle Authorization Independence via path wildcards.
+       */
+      match /scheduledTransactions/{scheduledTransactionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description Wallet allocations for recurring transactions.
+         * @path /users/{userId}/scheduledTransactions/{scheduledTransactionId}/allocations/{allocationId}
+         * @allow (all) by the owner of the user path.
+         * @deny (all) if not signed in as the matching user.
+         * @principle Consistent ownership enforcement across subcollections.
+         */
+        match /allocations/{allocationId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId);
+          allow update: if isExistingOwner(userId);
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+    }
+
+    /**
+     * @description Globally available, read-only system categories.
+     * @path /categories_system/{categoryId}
+     * @allow (read) for any authenticated user.
+     * @deny (write) for all users; managed via administrative backend only.
+     * @principle Public-read for signed-in users with disabled client-side writes.
+     */
+    match /categories_system/{categoryId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+  }
+}
