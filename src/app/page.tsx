@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react'
@@ -45,6 +46,7 @@ function hexToHSL(hex: string) {
 
 export default function Home() {
   const [activePage, setActivePage] = useState<NavPage>('wallets')
+  const [isNavHidden, setIsNavHidden] = useState(false)
   const { user, isUserLoading } = useUser()
   const firestore = useFirestore()
   
@@ -151,14 +153,24 @@ export default function Home() {
     })
   }
 
+  const resetWalletBalance = (walletId: string) => {
+    if (!firestore || !userId) return
+    const walletRef = doc(firestore, 'users', userId, 'wallets', walletId)
+    updateDoc(walletRef, { balance: 0 }).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: walletRef.path,
+        operation: 'update',
+        requestResourceData: { balance: 0 }
+      }))
+    })
+  }
+
   const reorderWallet = (walletId: string, direction: 'forward' | 'backward') => {
     if (!firestore || !userId || !wallets) return
     
     const index = wallets.findIndex(w => w.id === walletId)
     if (index === -1) return
     
-    // forward -> moves card higher in stack (higher index)
-    // backward -> moves card lower in stack (lower index)
     if (direction === 'forward' && index === wallets.length - 1) return
     if (direction === 'backward' && index === 0) return
 
@@ -169,7 +181,6 @@ export default function Home() {
     const currentRef = doc(firestore, 'users', userId, 'wallets', currentWallet.id)
     const otherRef = doc(firestore, 'users', userId, 'wallets', otherWallet.id)
 
-    // Swap their orderIndex values
     updateDoc(currentRef, { orderIndex: targetIndex }).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: currentRef.path,
@@ -211,7 +222,6 @@ export default function Home() {
       }))
     })
 
-    // Update wallet balances automatically
     newTx.walletAllocations.forEach(allocation => {
       const wallet = wallets.find(w => w.id === allocation.walletId)
       if (wallet) {
@@ -239,7 +249,6 @@ export default function Home() {
 
     const txRef = doc(firestore, 'users', userId, 'transactions', transactionId)
     
-    // Reverse the balance changes before deleting
     tx.walletAllocations.forEach(allocation => {
       const wallet = wallets.find(w => w.id === allocation.walletId)
       if (wallet) {
@@ -289,17 +298,17 @@ export default function Home() {
       )}
       style={{ backgroundColor: appBackgroundColor }}
     >
-      {/* Subtle Ambient Glow */}
       <div className="fixed top-0 left-0 right-0 h-[50%] bg-gradient-to-b from-white/5 to-transparent z-0 blur-3xl opacity-20 pointer-events-none" />
       
-      {/* Main Content Area */}
       <main className="flex-1 relative z-10 w-full max-w-4xl mx-auto overflow-hidden">
         {activePage === 'wallets' && (
           <WalletsPage 
             wallets={wallets || []} 
             onAddWallet={addWallet} 
             onDeleteWallet={deleteWallet}
+            onResetWalletBalance={resetWalletBalance}
             onReorderWallet={reorderWallet}
+            onDialogOpenChange={setIsNavHidden}
             appBackgroundColor={appBackgroundColor}
             onBackdropColorChange={(c) => handlePreferenceChange({ appBackgroundColor: c })}
             appTextColor={appTextColor}
@@ -315,12 +324,12 @@ export default function Home() {
             transactions={transactions || []} 
             onAddTransaction={addTransaction} 
             onDeleteTransaction={deleteTransaction}
+            onDialogOpenChange={setIsNavHidden}
           />
         )}
       </main>
 
-      {/* Navigation */}
-      <Navigation activePage={activePage} setActivePage={setActivePage} />
+      {!isNavHidden && <Navigation activePage={activePage} setActivePage={setActivePage} />}
     </div>
   )
 }

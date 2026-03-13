@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react'
@@ -16,13 +17,15 @@ interface TransactionsPageProps {
   transactions: Transaction[]
   onAddTransaction: (tx: Partial<Transaction>) => void
   onDeleteTransaction: (id: string) => void
+  onDialogOpenChange?: (open: boolean) => void
 }
 
 export const TransactionsPage: React.FC<TransactionsPageProps> = ({ 
   wallets, 
   transactions, 
   onAddTransaction,
-  onDeleteTransaction
+  onDeleteTransaction,
+  onDialogOpenChange
 }) => {
   const [isAddOpen, setIsAddOpen] = useState(false)
   const { toast } = useToast()
@@ -37,6 +40,10 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
   })
 
   const [allocations, setAllocations] = useState<{walletId: string, amount: string}[]>([])
+
+  useEffect(() => {
+    onDialogOpenChange?.(isAddOpen)
+  }, [isAddOpen, onDialogOpenChange])
 
   // Initialize allocations with the first wallet if none exist
   useEffect(() => {

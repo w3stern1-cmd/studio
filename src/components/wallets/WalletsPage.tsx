@@ -1,11 +1,12 @@
+
 "use client"
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Wallet } from '@/lib/types'
 import { WalletCard } from './WalletCard'
 import { Button } from '@/components/ui/button'
 import { 
-  Plus, Settings2, Info, LogOut, Trash2, Moon, Sun, 
+  Plus, Settings2, Info, LogOut, Trash2, Moon, Sun, RotateCcw,
   CreditCard, Coins, Banknote, PiggyBank, ShoppingBag, 
   Heart, Home, Wallet as WalletIcon, Car, Plane, Coffee, 
   Utensils, Smartphone, Gift, Briefcase, Wrench, GraduationCap, 
@@ -30,7 +31,9 @@ interface WalletsPageProps {
   wallets: Wallet[]
   onAddWallet: (wallet: Partial<Wallet>) => void
   onDeleteWallet: (id: string) => void
+  onResetWalletBalance?: (id: string) => void
   onReorderWallet?: (id: string, direction: 'forward' | 'backward') => void
+  onDialogOpenChange?: (open: boolean) => void
   appBackgroundColor?: string
   onBackdropColorChange?: (color: string) => void
   appTextColor?: 'white' | 'black'
@@ -100,7 +103,9 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
   wallets, 
   onAddWallet, 
   onDeleteWallet,
+  onResetWalletBalance,
   onReorderWallet,
+  onDialogOpenChange,
   appBackgroundColor = '#26222B',
   onBackdropColorChange,
   appTextColor = 'white',
@@ -119,6 +124,10 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
     iconType: 'icon' as 'icon' | 'emoji'
   })
   const [customEmoji, setCustomEmoji] = useState('')
+
+  useEffect(() => {
+    onDialogOpenChange?.(isAddOpen)
+  }, [isAddOpen, onDialogOpenChange])
 
   const handleAdd = () => {
     const finalIcon = newWallet.iconType === 'emoji' && customEmoji ? customEmoji : newWallet.icon
@@ -145,6 +154,12 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
     if (activeWalletId) {
       onDeleteWallet(activeWalletId)
       setActiveWalletId(null)
+    }
+  }
+
+  const handleResetActiveBalance = () => {
+    if (activeWalletId && onResetWalletBalance) {
+      onResetWalletBalance(activeWalletId)
     }
   }
 
@@ -426,6 +441,15 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                 Move Backward
               </Button>
             </div>
+
+            <Button 
+              variant="outline" 
+              className="w-full h-12 rounded-2xl gap-2 font-bold bg-white/5 border-white/10 text-white hover:bg-white/10"
+              onClick={handleResetActiveBalance}
+            >
+              <RotateCcw size={18} />
+              Reset Balance
+            </Button>
             
             <Button 
               variant="destructive" 
