@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react'
@@ -14,7 +13,7 @@ import {
   Pill, Rocket, Sailboat, Scissors, Shield, Shirt, Smile, 
   Speaker, Ticket, Train, TreePine, Tv, Watch, Zap, Umbrella,
   Trophy, Target, Camera, Book, Bike, Beer, Apple, Wine,
-  Smile as EmojiIcon, Shapes, ChevronUp, ChevronDown, Keyboard, Palette as PaletteIcon
+  Smile as EmojiIcon, Shapes, ChevronUp, ChevronDown, Keyboard, Palette as PaletteIcon, History
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -40,6 +39,7 @@ interface WalletsPageProps {
   onTextColorChange?: (color: 'white' | 'black') => void
   appAccentColor?: string
   onAccentColorChange?: (color: string) => void
+  onResetInsights?: () => void
 }
 
 const AVAILABLE_ICONS = [
@@ -111,7 +111,8 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
   appTextColor = 'white',
   onTextColorChange,
   appAccentColor = '#7E70CC',
-  onAccentColorChange
+  onAccentColorChange,
+  onResetInsights
 }) => {
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null)
@@ -250,7 +251,17 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-white/10">
+                  <div className="pt-4 border-t border-white/10 space-y-3">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={onResetInsights}
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/5 border-white/10 hover:bg-white/10"
+                    >
+                      <History size={16} />
+                      Reset Insights Tracker
+                    </Button>
+                    
                     <Button 
                       variant="destructive" 
                       size="sm" 

@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react'
@@ -315,9 +314,16 @@ export default function Home() {
             onTextColorChange={(t) => handlePreferenceChange({ appTextColor: t })}
             appAccentColor={appAccentColor}
             onAccentColorChange={(c) => handlePreferenceChange({ appAccentColor: c })}
+            onResetInsights={() => handlePreferenceChange({ insightsResetDate: new Date().toISOString() })}
           />
         )}
-        {activePage === 'insights' && <InsightsPage wallets={wallets || []} transactions={transactions || []} />}
+        {activePage === 'insights' && (
+          <InsightsPage 
+            wallets={wallets || []} 
+            transactions={transactions || []} 
+            insightsResetDate={profile?.insightsResetDate}
+          />
+        )}
         {activePage === 'transactions' && (
           <TransactionsPage 
             wallets={wallets || []} 

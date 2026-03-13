@@ -37,4 +37,5 @@ export type UserProfile = {
   appBackgroundColor?: string;
   appTextColor?: 'white' | 'black';
   appAccentColor?: string;
+  insightsResetDate?: string;
 };

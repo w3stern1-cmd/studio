@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useMemo } from 'react'
@@ -12,15 +11,16 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 interface InsightsPageProps {
   wallets: Wallet[]
   transactions: Transaction[]
+  insightsResetDate?: string
 }
 
 type Period = 'all-time' | 'yearly' | 'monthly'
 
-export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transactions }) => {
+export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transactions, insightsResetDate }) => {
   const [period, setPeriod] = useState<Period>('all-time')
   const [chartType, setChartType] = useState<'income' | 'expense'>('expense')
 
-  // Calculate filtered data and stats based on the selected period
+  // Calculate filtered data and stats based on the selected period and reset date
   const stats = useMemo(() => {
     const now = new Date()
     let startDate: Date | null = null
@@ -31,9 +31,19 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transaction
       startDate = new Date(now.getFullYear(), now.getMonth(), 1)
     }
 
+    // Secondary filtering based on the insights reset date
+    const resetDateObj = insightsResetDate ? new Date(insightsResetDate) : null
+    // Get only the YYYY-MM-DD part if we're comparing with transaction dates
+    const resetDateStr = resetDateObj ? resetDateObj.toISOString().split('T')[0] : null
+
     const filteredTransactions = transactions.filter(t => {
-      if (!startDate) return true
-      return new Date(t.date) >= startDate
+      // Apply period filter
+      const matchesPeriod = !startDate || new Date(t.date) >= startDate
+      
+      // Apply reset date filter (exclude transactions before the reset)
+      const matchesReset = !resetDateStr || t.date >= resetDateStr
+
+      return matchesPeriod && matchesReset
     })
 
     let totalIncome = 0
@@ -96,7 +106,7 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transaction
       expenseDistribution,
       keyTrends
     }
-  }, [period, transactions, wallets])
+  }, [period, transactions, wallets, insightsResetDate])
 
   const pieData = useMemo(() => {
     return chartType === 'income' 
@@ -141,6 +151,11 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({ wallets, transaction
             <p className="text-sm leading-relaxed text-foreground/80">
               For this {period === 'all-time' ? 'all-time period' : period === 'yearly' ? 'year' : 'month'}, 
               your net change is <span className={cn("font-bold", stats.netChange >= 0 ? "text-emerald-400" : "text-rose-400")}>€{stats.netChange.toLocaleString()}</span>.
+              {insightsResetDate && period === 'all-time' && (
+                <span className="block mt-2 text-[10px] text-muted-foreground italic">
+                  * Data tracked since reset on {new Date(insightsResetDate).toLocaleDateString()}
+                </span>
+              )}
             </p>
           </CardContent>
         </Card>
