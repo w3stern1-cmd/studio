@@ -1,0 +1,29 @@
+export type Wallet = {
+  id: string;
+  name: string;
+  balance: number;
+  goalAmount?: number;
+  color: string;
+  icon: string; // Emoji or Lucide icon name
+};
+
+export type TransactionType = 'income' | 'expense';
+
+export type Frequency = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'one-time';
+
+export type WalletAllocation = {
+  walletId: string;
+  amount: number;
+};
+
+export type Transaction = {
+  id: string;
+  type: TransactionType;
+  amount: number;
+  description: string;
+  date: string;
+  isRecurring: boolean;
+  frequency?: Frequency;
+  walletAllocations: WalletAllocation[];
+  category?: string;
+};
