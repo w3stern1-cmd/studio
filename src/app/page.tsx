@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react'
@@ -253,7 +254,7 @@ export default function Home() {
 
   if (isUserLoading) {
     return (
-      <div className="h-full flex items-center justify-center bg-[#26222B]">
+      <div className="h-full flex items-center justify-center bg-[#1A1820]">
         <div className="animate-pulse flex flex-col items-center gap-4">
           <div className="h-16 w-16 bg-white/10 rounded-full" />
           <div className="h-4 w-24 bg-white/10 rounded-full" />
@@ -267,43 +268,55 @@ export default function Home() {
   }
 
   return (
-    <div className={cn(
-      "relative h-full flex flex-col max-w-lg mx-auto overflow-hidden transition-colors duration-300",
-      appTextColor === 'white' ? "text-white" : "text-black"
-    )}>
-      <div 
-        className="fixed inset-0 -z-10 transition-colors duration-1000 ease-in-out" 
-        style={{ backgroundColor: backdropColor }} 
-      />
-      <div className="fixed top-0 left-0 right-0 h-[50vh] bg-gradient-to-b from-white/5 to-transparent -z-10 blur-3xl rounded-full translate-y-[-50%]" />
+    <div className="h-full flex items-center justify-center bg-[#0D0C10]">
+      {/* Outer background for desktop views */}
+      <div className="fixed inset-0 pointer-events-none bg-gradient-to-tr from-[#1A1820] to-[#0D0C10]" />
       
-      <div className="flex-1 overflow-hidden relative">
-        {activePage === 'wallets' && (
-          <WalletsPage 
-            wallets={wallets || []} 
-            onAddWallet={addWallet} 
-            onDeleteWallet={deleteWallet}
-            onReorderWallet={reorderWallet}
-            backdropColor={backdropColor}
-            onBackdropColorChange={(c) => handlePreferenceChange({ backdropColor: c })}
-            appTextColor={appTextColor}
-            onTextColorChange={(t) => handlePreferenceChange({ appTextColor: t })}
-            appAccentColor={appAccentColor}
-            onAccentColorChange={(c) => handlePreferenceChange({ appAccentColor: c })}
-          />
-        )}
-        {activePage === 'insights' && <InsightsPage wallets={wallets || []} transactions={transactions || []} />}
-        {activePage === 'transactions' && (
-          <TransactionsPage 
-            wallets={wallets || []} 
-            transactions={transactions || []} 
-            onAddTransaction={addTransaction} 
-            onDeleteTransaction={deleteTransaction}
-          />
-        )}
-      </div>
+      {/* iPhone 15 Pro Max Ratio Container (approx 430px wide, 932px tall effectively) */}
+      <div className={cn(
+        "relative w-full max-w-[430px] h-full md:h-[92vh] flex flex-col overflow-hidden transition-all duration-300 md:rounded-[3.5rem] md:shadow-[0_0_80px_rgba(0,0,0,0.6)] md:border-[12px] md:border-[#1E1C24] md:my-auto",
+        appTextColor === 'white' ? "text-white" : "text-black"
+      )}>
+        {/* Dynamic App Background */}
+        <div 
+          className="absolute inset-0 -z-10 transition-colors duration-1000 ease-in-out" 
+          style={{ backgroundColor: backdropColor }} 
+        />
+        <div className="absolute top-0 left-0 right-0 h-[50%] bg-gradient-to-b from-white/10 to-transparent -z-10 blur-3xl opacity-50" />
+        
+        {/* Main Content Area */}
+        <div className="flex-1 overflow-hidden relative">
+          {activePage === 'wallets' && (
+            <WalletsPage 
+              wallets={wallets || []} 
+              onAddWallet={addWallet} 
+              onDeleteWallet={deleteWallet}
+              onReorderWallet={reorderWallet}
+              backdropColor={backdropColor}
+              onBackdropColorChange={(c) => handlePreferenceChange({ backdropColor: c })}
+              appTextColor={appTextColor}
+              onTextColorChange={(t) => handlePreferenceChange({ appTextColor: t })}
+              appAccentColor={appAccentColor}
+              onAccentColorChange={(c) => handlePreferenceChange({ appAccentColor: c })}
+            />
+          )}
+          {activePage === 'insights' && <InsightsPage wallets={wallets || []} transactions={transactions || []} />}
+          {activePage === 'transactions' && (
+            <TransactionsPage 
+              wallets={wallets || []} 
+              transactions={transactions || []} 
+              onAddTransaction={addTransaction} 
+              onDeleteTransaction={deleteTransaction}
+            />
+          )}
+        </div>
 
-      <Navigation activePage={activePage} setActivePage={setActivePage} />
+        {/* Device Safe Area Footer / Navigation */}
+        <Navigation activePage={activePage} setActivePage={setActivePage} />
+        
+        {/* iOS Home Indicator (visual only) */}
+        <div className="hidden md:block absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1.5 bg-white/20 rounded-full z-50" />
+      </div>
     </div>
   )
 }
