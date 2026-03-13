@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react'
@@ -26,37 +27,38 @@ export const WalletCard: React.FC<WalletCardProps> = ({
     <div 
       onClick={onClick}
       className={cn(
-        "relative rounded-[2rem] overflow-hidden transition-all duration-500 ease-out cursor-pointer wallet-card-shadow border border-white/10 shrink-0",
-        isActive ? "z-30 -translate-y-4 scale-[1.02]" : "z-10",
-        isCompact ? "h-32" : "h-52 w-full"
+        "relative rounded-[2.5rem] overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer wallet-card-shadow border border-white/10 shrink-0",
+        isActive ? "z-30 scale-[1.02]" : "z-10",
+        isCompact ? "h-32" : "h-56 w-full"
       )}
       style={{
         background: `linear-gradient(135deg, ${wallet.color}, ${adjustColor(wallet.color, -40)})`,
-        marginTop: index === 0 ? 0 : '-110px',
-        transform: isActive ? 'translateY(-20px) scale(1.02)' : 'translateY(0) scale(1)',
+        marginTop: index === 0 ? 0 : '-140px',
+        transform: isActive ? 'translateY(-20px)' : 'translateY(0)',
       }}
     >
-      <div className="absolute top-0 right-0 p-6 opacity-50 select-none">
-        <div className="text-7xl">{wallet.icon}</div>
+      {/* Emoji Background - Set to 50% opacity */}
+      <div className="absolute top-0 right-0 p-8 opacity-50 select-none">
+        <div className="text-8xl filter blur-[1px]">{wallet.icon}</div>
       </div>
 
-      <div className="p-6 h-full flex flex-col justify-between relative z-10">
+      <div className="p-8 h-full flex flex-col justify-between relative z-10">
         <div className="flex justify-between items-start">
           <div className="max-w-[70%]">
-            <h3 className="text-lg font-semibold text-white/90 truncate tracking-tight uppercase text-xs opacity-70 mb-1">{wallet.name}</h3>
-            <p className="text-3xl font-bold tracking-tight">
+            <h3 className="text-[10px] font-black text-white/60 truncate tracking-[0.2em] uppercase mb-2">{wallet.name}</h3>
+            <p className="text-4xl font-bold tracking-tighter text-white">
               €{wallet.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </p>
           </div>
         </div>
 
         {wallet.goalAmount && (
-          <div className={cn("space-y-2 transition-opacity duration-300", isActive ? "opacity-100" : "opacity-0")}>
-            <div className="flex justify-between text-[10px] font-bold text-white/60 uppercase tracking-widest">
-              <span>Goal Progress</span>
-              <span>€{wallet.balance.toLocaleString()} / €{wallet.goalAmount.toLocaleString()}</span>
+          <div className={cn("space-y-3 transition-all duration-500", isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4")}>
+            <div className="flex justify-between text-[10px] font-bold text-white/50 uppercase tracking-[0.1em]">
+              <span>Goal achieved</span>
+              <span>{Math.round(progress)}%</span>
             </div>
-            <Progress value={Math.min(progress, 100)} className="h-1 bg-white/20" />
+            <Progress value={Math.min(progress, 100)} className="h-1.5 bg-white/10" />
           </div>
         )}
       </div>
