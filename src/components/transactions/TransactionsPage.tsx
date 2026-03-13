@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { suggestTransactionDetails } from '@/ai/flows/suggest-transaction-details'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 
@@ -38,7 +37,6 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
   })
 
   const [allocations, setAllocations] = useState<{walletId: string, amount: string}[]>([])
-  const [aiLoading, setAiLoading] = useState(false)
 
   // Initialize allocations with the first wallet if none exist
   useEffect(() => {
@@ -46,32 +44,6 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
       setAllocations([{ walletId: wallets[0].id, amount: '' }])
     }
   }, [isAddOpen, wallets])
-
-  const handleSuggest = async () => {
-    if (!newTx.description || wallets.length === 0) return
-    
-    setAiLoading(true)
-    try {
-      const suggestion = await suggestTransactionDetails({
-        transactionDescription: newTx.description,
-        availableCategories: ['Groceries', 'Rent', 'Entertainment', 'Salary', 'Freelance', 'Utilities'],
-        availableWallets: wallets.map(w => w.name)
-      })
-
-      const suggestedWallet = wallets.find(w => w.name === suggestion.suggestedWalletAllocations[0]?.walletName)
-      if (suggestedWallet && allocations.length <= 1) {
-        setAllocations([{ walletId: suggestedWallet.id, amount: newTx.amount }])
-        toast({
-          title: "AI Suggested",
-          description: `Automatically selected ${suggestedWallet.name} based on description.`
-        })
-      }
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setAiLoading(false)
-    }
-  }
 
   const addAllocationRow = () => {
     if (wallets.length === 0) return
@@ -180,16 +152,12 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
 
               <div className="grid gap-2">
                 <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Description</Label>
-                <div className="flex gap-2">
-                  <Input 
-                    placeholder="What's this for?" 
-                    value={newTx.description}
-                    onChange={(e) => setNewTx({...newTx, description: e.target.value})}
-                    onBlur={handleSuggest}
-                    className="bg-white/5 border-white/10"
-                  />
-                  {aiLoading && <div className="animate-spin h-5 w-5 border-2 border-accent border-t-transparent rounded-full self-center" />}
-                </div>
+                <Input 
+                  placeholder="What's this for?" 
+                  value={newTx.description}
+                  onChange={(e) => setNewTx({...newTx, description: e.target.value})}
+                  className="bg-white/5 border-white/10"
+                />
               </div>
 
               <div className="space-y-4">

@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react'
@@ -26,7 +25,7 @@ export const AuthPage = () => {
   }
 
   return (
-    <div className="h-full flex items-center justify-center bg-[#1A1820] p-6">
+    <div className="h-full flex items-center justify-center bg-[#1A1820] p-6 text-white">
       <div className="fixed inset-0 bg-gradient-to-br from-accent/20 to-transparent -z-10 opacity-30 blur-3xl" />
       
       <Card className="apple-glass bg-black/40 border-white/10 w-full max-w-sm shadow-2xl">
@@ -48,7 +47,7 @@ export const AuthPage = () => {
                 placeholder="name@example.com" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="bg-white/5 border-white/10 h-12 rounded-xl focus:ring-accent"
+                className="bg-white/5 border-white/10 h-12 rounded-xl focus:ring-accent text-white"
                 required
               />
             </div>
@@ -59,7 +58,7 @@ export const AuthPage = () => {
                 placeholder="••••••••" 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="bg-white/5 border-white/10 h-12 rounded-xl focus:ring-accent"
+                className="bg-white/5 border-white/10 h-12 rounded-xl focus:ring-accent text-white"
                 required
               />
             </div>

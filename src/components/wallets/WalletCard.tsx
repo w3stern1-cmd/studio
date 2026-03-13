@@ -44,8 +44,8 @@ export const WalletCard: React.FC<WalletCardProps> = ({
       <div className="p-8 h-full flex flex-col justify-between relative z-10">
         <div className="flex justify-between items-start">
           <div className="max-w-[70%]">
-            <h3 className="text-[10px] font-black text-white/60 truncate tracking-[0.2em] uppercase mb-2">{wallet.name}</h3>
-            <p className="text-4xl font-bold tracking-tighter text-white">
+            <h3 className="text-[10px] font-black opacity-60 truncate tracking-[0.2em] uppercase mb-2">{wallet.name}</h3>
+            <p className="text-4xl font-bold tracking-tighter">
               €{wallet.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </p>
           </div>
@@ -53,7 +53,7 @@ export const WalletCard: React.FC<WalletCardProps> = ({
 
         {wallet.goalAmount && (
           <div className={cn("space-y-3 transition-all duration-500", isActive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4")}>
-            <div className="flex justify-between text-[10px] font-bold text-white/50 uppercase tracking-[0.1em]">
+            <div className="flex justify-between text-[10px] font-bold opacity-50 uppercase tracking-[0.1em]">
               <span>Goal achieved</span>
               <span>{Math.round(progress)}%</span>
             </div>

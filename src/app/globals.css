@@ -54,8 +54,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body overflow-hidden h-full;
-    color: #F8F7F9;
+    @apply bg-background font-body overflow-hidden h-full;
   }
   html, body {
     height: 100%;
