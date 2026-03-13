@@ -9,8 +9,6 @@ import { Wallet, Transaction } from '@/lib/types'
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase'
 import { collection, addDoc, updateDoc, doc, setDoc } from 'firebase/firestore'
 import { useMemoFirebase } from '@/firebase/firestore/use-memo-firebase'
-import { Button } from '@/components/ui/button'
-import { LogIn } from 'lucide-react'
 import { errorEmitter } from '@/firebase/error-emitter'
 import { FirestorePermissionError } from '@/firebase/errors'
 
@@ -26,14 +24,14 @@ export default function Home() {
     if (!db || !user) return null
     return collection(db, 'users', user.uid, 'wallets')
   }, [db, user])
-  const { data: wallets = [], loading: walletsLoading } = useCollection<Wallet>(walletsQuery)
+  const { data: wallets = [] } = useCollection<Wallet>(walletsQuery)
 
   // Transactions data
   const transactionsQuery = useMemoFirebase(() => {
     if (!db || !user) return null
     return collection(db, 'users', user.uid, 'transactions')
   }, [db, user])
-  const { data: transactions = [], loading: transactionsLoading } = useCollection<Transaction>(transactionsQuery)
+  const { data: transactions = [] } = useCollection<Transaction>(transactionsQuery)
 
   // User profile settings
   const profileRef = useMemoFirebase(() => {
@@ -118,28 +116,6 @@ export default function Home() {
     return (
       <div className="flex items-center justify-center h-full bg-background">
         <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
-      </div>
-    )
-  }
-
-  if (!user) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full bg-[#1A181F] p-6 text-center space-y-6">
-        <div className="w-24 h-24 rounded-3xl bg-primary/20 flex items-center justify-center text-5xl">🏦</div>
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold">Welcome to AuraFlow</h1>
-          <p className="text-muted-foreground max-w-xs mx-auto">Sign in to securely manage your finances across all your accounts.</p>
-        </div>
-        <Button 
-          size="lg" 
-          className="rounded-2xl px-8 py-6 h-auto text-lg font-bold gap-3"
-          onClick={() => {
-            // This is handled by the Studio environment usually, but for UI:
-            alert("Please sign in using the Firebase panel to get started.")
-          }}
-        >
-          <LogIn /> Get Started
-        </Button>
       </div>
     )
   }
