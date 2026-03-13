@@ -8,7 +8,7 @@ import { TransactionsPage } from '@/components/transactions/TransactionsPage'
 import { AuthPage } from '@/components/auth/AuthPage'
 import { Wallet, Transaction, UserProfile } from '@/lib/types'
 import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase'
-import { collection, doc, setDoc, addDoc, deleteDoc, serverTimestamp, query, orderBy } from 'firebase/firestore'
+import { collection, doc, setDoc, addDoc, deleteDoc, serverTimestamp, query, orderBy, updateDoc } from 'firebase/firestore'
 import { errorEmitter } from '@/firebase/error-emitter'
 import { FirestorePermissionError } from '@/firebase/errors'
 import { cn } from '@/lib/utils'
@@ -22,10 +22,10 @@ export default function Home() {
   
   const userId = user?.uid
 
-  // Fetch Wallets with real-time sync
+  // Fetch Wallets sorted by orderIndex
   const walletsQuery = useMemoFirebase(() => {
     if (!firestore || !userId) return null
-    return collection(firestore, 'users', userId, 'wallets')
+    return query(collection(firestore, 'users', userId, 'wallets'), orderBy('orderIndex', 'asc'))
   }, [firestore, userId])
   const { data: wallets } = useCollection<Wallet>(walletsQuery)
 
@@ -77,6 +77,8 @@ export default function Home() {
     if (!firestore || !userId) return
     
     const walletsRef = collection(firestore, 'users', userId, 'wallets')
+    const currentWalletsCount = wallets?.length || 0
+    
     addDoc(walletsRef, {
       name: walletData.name || 'New Wallet',
       balance: walletData.balance || 0,
@@ -84,6 +86,7 @@ export default function Home() {
       color: walletData.color || '#7E70CC',
       icon: walletData.icon || 'Wallet',
       iconType: walletData.iconType || 'icon',
+      orderIndex: currentWalletsCount,
       createdAt: serverTimestamp(),
       userId: userId
     }).catch(async () => {
@@ -104,6 +107,26 @@ export default function Home() {
         operation: 'delete'
       }))
     })
+  }
+
+  const reorderWallet = (walletId: string, direction: 'up' | 'down') => {
+    if (!firestore || !userId || !wallets) return
+    
+    const index = wallets.findIndex(w => w.id === walletId)
+    if (index === -1) return
+    if (direction === 'up' && index === 0) return
+    if (direction === 'down' && index === wallets.length - 1) return
+
+    const targetIndex = direction === 'up' ? index - 1 : index + 1
+    const currentWallet = wallets[index]
+    const otherWallet = wallets[targetIndex]
+
+    const currentRef = doc(firestore, 'users', userId, 'wallets', currentWallet.id)
+    const otherRef = doc(firestore, 'users', userId, 'wallets', otherWallet.id)
+
+    // Swap orderIndex values
+    updateDoc(currentRef, { orderIndex: otherWallet.orderIndex })
+    updateDoc(otherRef, { orderIndex: currentWallet.orderIndex })
   }
 
   const addTransaction = (txData: Partial<Transaction>) => {
@@ -218,6 +241,7 @@ export default function Home() {
             wallets={wallets || []} 
             onAddWallet={addWallet} 
             onDeleteWallet={deleteWallet}
+            onReorderWallet={reorderWallet}
             backdropColor={backdropColor}
             onBackdropColorChange={(c) => handlePreferenceChange({ backdropColor: c })}
             appTextColor={appTextColor}

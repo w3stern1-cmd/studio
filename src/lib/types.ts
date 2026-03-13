@@ -4,9 +4,10 @@ export type Wallet = {
   balance: number;
   goalAmount?: number;
   color: string;
-  icon: string; // Icon name of emoji character
+  icon: string; // Icon name or emoji character
   iconType: 'icon' | 'emoji';
   userId: string;
+  orderIndex: number;
 };
 
 export type TransactionType = 'income' | 'expense';

@@ -13,7 +13,7 @@ import {
   Pill, Rocket, Sailboat, Scissors, Shield, Shirt, Smile, 
   Speaker, Ticket, Train, TreePine, Tv, Watch, Zap, Umbrella,
   Trophy, Target, Camera, Book, Bike, Beer, Apple, Wine,
-  Smile as EmojiIcon, Shapes
+  Smile as EmojiIcon, Shapes, ChevronUp, ChevronDown, Keyboard
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -30,6 +30,7 @@ interface WalletsPageProps {
   wallets: Wallet[]
   onAddWallet: (wallet: Partial<Wallet>) => void
   onDeleteWallet: (id: string) => void
+  onReorderWallet?: (id: string, direction: 'up' | 'down') => void
   backdropColor?: string
   onBackdropColorChange?: (color: string) => void
   appTextColor?: 'white' | 'black'
@@ -97,6 +98,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
   wallets, 
   onAddWallet, 
   onDeleteWallet,
+  onReorderWallet,
   backdropColor = '#26222B',
   onBackdropColorChange,
   appTextColor = 'white',
@@ -112,15 +114,19 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
     icon: 'Wallet',
     iconType: 'icon' as 'icon' | 'emoji'
   })
+  const [customEmoji, setCustomEmoji] = useState('')
 
   const handleAdd = () => {
+    const finalIcon = newWallet.iconType === 'emoji' && customEmoji ? customEmoji : newWallet.icon
     onAddWallet({
       ...newWallet,
+      icon: finalIcon,
       balance: 0,
       goalAmount: newWallet.goalAmount ? parseFloat(newWallet.goalAmount) : undefined
     })
     setIsAddOpen(false)
     setNewWallet({ name: '', goalAmount: '', color: '#7E70CC', icon: 'Wallet', iconType: 'icon' })
+    setCustomEmoji('')
   }
 
   const handleWalletClick = (id: string) => {
@@ -137,6 +143,15 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
       setActiveWalletId(null)
     }
   }
+
+  const handleReorder = (direction: 'up' | 'down') => {
+    if (activeWalletId && onReorderWallet) {
+      onReorderWallet(activeWalletId, direction)
+    }
+  }
+
+  const activeWallet = wallets.find(w => w.id === activeWalletId)
+  const activeIndex = wallets.findIndex(w => w.id === activeWalletId)
 
   return (
     <div className="flex flex-col h-full animate-fade-in relative">
@@ -276,17 +291,33 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                       </ScrollArea>
                     </TabsContent>
                     
-                    <TabsContent value="emoji">
-                      <ScrollArea className="h-48 rounded-xl bg-white/5 border border-white/10 p-4">
+                    <TabsContent value="emoji" className="space-y-4">
+                      <div className="grid gap-2">
+                        <Label className="text-[10px] uppercase font-bold tracking-widest text-white/40 flex items-center gap-1.5">
+                          <Keyboard size={12} /> Custom Emoji
+                        </Label>
+                        <Input 
+                          placeholder="Type an emoji..." 
+                          value={customEmoji}
+                          onChange={(e) => setCustomEmoji(e.target.value)}
+                          className="bg-white/5 border-white/10 h-12 text-2xl text-center rounded-xl"
+                        />
+                      </div>
+                      
+                      <Label className="text-[10px] uppercase font-bold tracking-widest text-white/40">Quick Select</Label>
+                      <ScrollArea className="h-32 rounded-xl bg-white/5 border border-white/10 p-4">
                         <div className="grid grid-cols-5 gap-3">
                           {COMMON_EMOJIS.map((emoji) => (
                             <button
                               key={emoji}
                               type="button"
-                              onClick={() => setNewWallet({...newWallet, icon: emoji})}
+                              onClick={() => {
+                                setNewWallet({...newWallet, icon: emoji})
+                                setCustomEmoji('')
+                              }}
                               className={cn(
-                                "flex items-center justify-center h-12 text-2xl rounded-xl transition-all",
-                                newWallet.icon === emoji ? "bg-accent scale-110" : "bg-white/5 hover:bg-white/10"
+                                "flex items-center justify-center h-10 text-xl rounded-xl transition-all",
+                                newWallet.icon === emoji && !customEmoji ? "bg-accent scale-110" : "bg-white/5 hover:bg-white/10"
                               )}
                             >
                               {emoji}
@@ -342,7 +373,28 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                   <Info size={14} /> Account Details
                 </span>
               </div>
-              <p className="text-sm opacity-60">This wallet is currently active. You can delete it below if needed.</p>
+              <p className="text-sm opacity-60">{activeWallet?.name} is active.</p>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-3">
+              <Button 
+                variant="ghost" 
+                className="h-12 rounded-2xl gap-2 font-bold bg-white/5 border border-white/10 text-white"
+                disabled={activeIndex === 0}
+                onClick={() => handleReorder('up')}
+              >
+                <ChevronUp size={18} />
+                Move Up
+              </Button>
+              <Button 
+                variant="ghost" 
+                className="h-12 rounded-2xl gap-2 font-bold bg-white/5 border border-white/10 text-white"
+                disabled={activeIndex === wallets.length - 1}
+                onClick={() => handleReorder('down')}
+              >
+                <ChevronDown size={18} />
+                Move Down
+              </Button>
             </div>
             
             <Button 
