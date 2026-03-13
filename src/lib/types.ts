@@ -4,7 +4,7 @@ export type Wallet = {
   balance: number;
   goalAmount?: number;
   color: string;
-  icon: string; // Emoji or Lucide icon name
+  icon: string; // Lucide icon name (e.g., 'Wallet', 'CreditCard')
   userId: string;
 };
 

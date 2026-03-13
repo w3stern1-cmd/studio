@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import { Wallet } from '@/lib/types'
 import { WalletCard } from './WalletCard'
 import { Button } from '@/components/ui/button'
-import { Plus, Settings2, Info, LogOut, Trash2, Moon, Sun } from 'lucide-react'
+import { Plus, Settings2, Info, LogOut, Trash2, Moon, Sun, CreditCard, Coins, Banknote, PiggyBank, ShoppingBag, Heart, Home, Wallet as WalletIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useAuth } from '@/firebase'
 import { signOut } from 'firebase/auth'
 import { Switch } from '@/components/ui/switch'
+import { cn } from '@/lib/utils'
 
 interface WalletsPageProps {
   wallets: Wallet[]
@@ -22,6 +23,17 @@ interface WalletsPageProps {
   appTextColor?: 'white' | 'black'
   onTextColorChange?: (color: 'white' | 'black') => void
 }
+
+const AVAILABLE_ICONS = [
+  { name: 'Wallet', icon: WalletIcon },
+  { name: 'CreditCard', icon: CreditCard },
+  { name: 'Coins', icon: Coins },
+  { name: 'Banknote', icon: Banknote },
+  { name: 'PiggyBank', icon: PiggyBank },
+  { name: 'ShoppingBag', icon: ShoppingBag },
+  { name: 'Heart', icon: Heart },
+  { name: 'Home', icon: Home },
+]
 
 export const WalletsPage: React.FC<WalletsPageProps> = ({ 
   wallets, 
@@ -39,7 +51,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
     name: '',
     goalAmount: '',
     color: '#7E70CC',
-    icon: '💰'
+    icon: 'Wallet'
   })
 
   const handleAdd = () => {
@@ -49,7 +61,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
       goalAmount: newWallet.goalAmount ? parseFloat(newWallet.goalAmount) : undefined
     })
     setIsAddOpen(false)
-    setNewWallet({ name: '', goalAmount: '', color: '#7E70CC', icon: '💰' })
+    setNewWallet({ name: '', goalAmount: '', color: '#7E70CC', icon: 'Wallet' })
   }
 
   const handleWalletClick = (id: string) => {
@@ -78,7 +90,10 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                 <Settings2 size={20} />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64 apple-glass bg-black/90 border-white/10 text-white p-4">
+            <PopoverContent 
+              className="w-64 apple-glass bg-black/90 border-white/10 text-white p-4"
+              onOpenAutoFocus={(e) => e.preventDefault()} // Prevent auto-opening color picker by blocking auto-focus
+            >
               <div className="space-y-6">
                 <h4 className="text-xs font-bold uppercase tracking-widest text-white/50">App Settings</h4>
                 
@@ -142,49 +157,58 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
               <DialogHeader>
                 <DialogTitle>New Wallet</DialogTitle>
               </DialogHeader>
-              <div className="grid gap-4 py-4">
+              <div className="grid gap-6 py-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="name">Wallet Name</Label>
+                  <Label htmlFor="name" className="text-xs uppercase font-bold tracking-widest text-white/50">Wallet Name</Label>
                   <Input 
                     id="name" 
                     placeholder="E.g. Savings, Rent" 
                     value={newWallet.name}
                     onChange={(e) => setNewWallet({...newWallet, name: e.target.value})}
-                    className="bg-white/5 border-white/10 focus:ring-accent" 
+                    className="bg-white/5 border-white/10 h-12 rounded-xl" 
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="goal">Goal Amount (€)</Label>
+                  <Label htmlFor="goal" className="text-xs uppercase font-bold tracking-widest text-white/50">Goal Amount (€)</Label>
                   <Input 
                     id="goal" 
                     type="number" 
                     placeholder="Optional" 
                     value={newWallet.goalAmount}
                     onChange={(e) => setNewWallet({...newWallet, goalAmount: e.target.value})}
-                    className="bg-white/5 border-white/10 focus:ring-accent" 
+                    className="bg-white/5 border-white/10 h-12 rounded-xl" 
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label>Color</Label>
-                    <input 
-                      type="color" 
-                      value={newWallet.color}
-                      onChange={(e) => setNewWallet({...newWallet, color: e.target.value})}
-                      className="h-10 w-full rounded-md bg-transparent border-none cursor-pointer" 
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Icon (Emoji)</Label>
-                    <Input 
-                      placeholder="Emoji" 
-                      value={newWallet.icon}
-                      onChange={(e) => setNewWallet({...newWallet, icon: e.target.value})}
-                      className="bg-white/5 border-white/10" 
-                    />
+                
+                <div className="grid gap-4">
+                  <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Choose Icon</Label>
+                  <div className="grid grid-cols-4 gap-3">
+                    {AVAILABLE_ICONS.map((item) => (
+                      <button
+                        key={item.name}
+                        onClick={() => setNewWallet({...newWallet, icon: item.name})}
+                        className={cn(
+                          "flex items-center justify-center h-12 rounded-xl transition-all",
+                          newWallet.icon === item.name ? "bg-accent text-white" : "bg-white/5 text-white/40 hover:bg-white/10"
+                        )}
+                      >
+                        <item.icon size={20} />
+                      </button>
+                    ))}
                   </div>
                 </div>
-                <Button onClick={handleAdd} className="mt-4 bg-accent text-white h-12 rounded-2xl">Create Wallet</Button>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Card Color</Label>
+                  <input 
+                    type="color" 
+                    value={newWallet.color}
+                    onChange={(e) => setNewWallet({...newWallet, color: e.target.value})}
+                    className="h-12 w-full rounded-xl bg-transparent border-none cursor-pointer" 
+                  />
+                </div>
+                
+                <Button onClick={handleAdd} className="mt-4 bg-accent text-white h-12 rounded-2xl font-bold">Create Wallet</Button>
               </div>
             </DialogContent>
           </Dialog>

@@ -4,6 +4,7 @@ import React from 'react'
 import { Wallet } from '@/lib/types'
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
+import * as Icons from 'lucide-react'
 
 interface WalletCardProps {
   wallet: Wallet
@@ -22,6 +23,9 @@ export const WalletCard: React.FC<WalletCardProps> = ({
 }) => {
   const progress = wallet.goalAmount ? (wallet.balance / wallet.goalAmount) * 100 : 0
   
+  // Dynamically resolve the icon from lucide-react
+  const IconComponent = (Icons as any)[wallet.icon] || Icons.Wallet
+  
   return (
     <div 
       onClick={onClick}
@@ -36,9 +40,9 @@ export const WalletCard: React.FC<WalletCardProps> = ({
         transform: isActive ? 'translateY(-20px)' : 'translateY(0)',
       }}
     >
-      {/* Emoji Background - Set to 100% opacity and Greyscale */}
-      <div className="absolute top-0 right-0 p-8 opacity-100 select-none grayscale">
-        <div className="text-8xl filter blur-[1px]">{wallet.icon}</div>
+      {/* Icon Background - 100% opacity and Greyscale */}
+      <div className="absolute top-0 right-0 p-8 opacity-100 select-none grayscale text-white/20">
+        <IconComponent size={120} strokeWidth={1.5} className="filter blur-[1px]" />
       </div>
 
       <div className="p-8 h-full flex flex-col justify-between relative z-10">
@@ -48,6 +52,9 @@ export const WalletCard: React.FC<WalletCardProps> = ({
             <p className="text-4xl font-bold tracking-tighter">
               €{wallet.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </p>
+          </div>
+          <div className="bg-white/10 p-2 rounded-2xl backdrop-blur-md grayscale">
+             <IconComponent size={24} strokeWidth={2.5} />
           </div>
         </div>
 

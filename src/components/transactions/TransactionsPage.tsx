@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { Wallet, Transaction, TransactionType, Frequency } from '@/lib/types'
 import { Button } from '@/components/ui/button'
-import { Plus, Search, Calendar, Repeat, Trash2 } from 'lucide-react'
+import { Plus, Search, Calendar, Repeat, Trash2, TrendingUp, TrendingDown } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -265,8 +265,8 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
               return (
                 <div key={tx.id} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
                   <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-full flex items-center justify-center bg-black/20 text-2xl">
-                      {tx.type === 'income' ? '📈' : '📉'}
+                    <div className="h-12 w-12 rounded-full flex items-center justify-center bg-black/20 text-accent">
+                      {tx.type === 'income' ? <TrendingUp size={24} /> : <TrendingDown size={24} />}
                     </div>
                     <div>
                       <h4 className="font-semibold">{tx.description}</h4>
