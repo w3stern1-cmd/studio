@@ -157,9 +157,9 @@ export default function Home() {
     const index = wallets.findIndex(w => w.id === walletId)
     if (index === -1) return
     
-    // Forward swap (move toward end of array/top of visual stack)
+    // forward -> moves card higher in stack (higher index)
+    // backward -> moves card lower in stack (lower index)
     if (direction === 'forward' && index === wallets.length - 1) return
-    // Backward swap (move toward start of array/bottom of visual stack)
     if (direction === 'backward' && index === 0) return
 
     const targetIndex = direction === 'forward' ? index + 1 : index - 1
@@ -169,24 +169,20 @@ export default function Home() {
     const currentRef = doc(firestore, 'users', userId, 'wallets', currentWallet.id)
     const otherRef = doc(firestore, 'users', userId, 'wallets', otherWallet.id)
 
-    // Use current array positions if orderIndex is missing
-    const currentOrder = typeof currentWallet.orderIndex === 'number' ? currentWallet.orderIndex : index
-    const otherOrder = typeof otherWallet.orderIndex === 'number' ? otherWallet.orderIndex : targetIndex
-
-    // Swap orderIndex values
-    updateDoc(currentRef, { orderIndex: otherOrder }).catch(async () => {
+    // Swap their orderIndex values
+    updateDoc(currentRef, { orderIndex: targetIndex }).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: currentRef.path,
         operation: 'update',
-        requestResourceData: { orderIndex: otherOrder }
+        requestResourceData: { orderIndex: targetIndex }
       }))
     })
     
-    updateDoc(otherRef, { orderIndex: currentOrder }).catch(async () => {
+    updateDoc(otherRef, { orderIndex: index }).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: otherRef.path,
         operation: 'update',
-        requestResourceData: { orderIndex: currentOrder }
+        requestResourceData: { orderIndex: index }
       }))
     })
   }
@@ -247,7 +243,6 @@ export default function Home() {
     tx.walletAllocations.forEach(allocation => {
       const wallet = wallets.find(w => w.id === allocation.walletId)
       if (wallet) {
-        // Reverse: if it was income (add), we subtract. if it was expense (sub), we add.
         const change = tx.type === 'income' ? -allocation.amount : allocation.amount
         const newBalance = wallet.balance + change
         const walletRef = doc(firestore, 'users', userId, 'wallets', wallet.id)
@@ -298,7 +293,7 @@ export default function Home() {
       <div className="fixed top-0 left-0 right-0 h-[50%] bg-gradient-to-b from-white/5 to-transparent z-0 blur-3xl opacity-20 pointer-events-none" />
       
       {/* Main Content Area */}
-      <div className="flex-1 relative z-10 w-full max-w-4xl mx-auto">
+      <main className="flex-1 relative z-10 w-full max-w-4xl mx-auto overflow-hidden">
         {activePage === 'wallets' && (
           <WalletsPage 
             wallets={wallets || []} 
@@ -322,7 +317,7 @@ export default function Home() {
             onDeleteTransaction={deleteTransaction}
           />
         )}
-      </div>
+      </main>
 
       {/* Navigation */}
       <Navigation activePage={activePage} setActivePage={setActivePage} />

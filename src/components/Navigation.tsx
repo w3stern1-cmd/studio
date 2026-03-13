@@ -13,7 +13,7 @@ interface NavigationProps {
 
 export const Navigation: React.FC<NavigationProps> = ({ activePage, setActivePage }) => {
   return (
-    <div className="fixed bottom-0 left-0 right-0 flex justify-center pb-8 pt-4 px-6 pointer-events-none">
+    <div className="fixed bottom-0 left-0 right-0 flex justify-center pb-8 pt-4 px-6 pointer-events-none z-[100]">
       <div className="apple-glass rounded-full flex items-center justify-between px-8 py-3 w-full max-w-sm pointer-events-auto shadow-2xl bg-black/40">
         <button
           onClick={() => setActivePage('wallets')}
