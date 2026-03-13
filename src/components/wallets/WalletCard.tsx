@@ -46,11 +46,11 @@ export const WalletCard: React.FC<WalletCardProps> = ({
         wallet.iconType === 'icon' && "grayscale"
       )}>
         {wallet.iconType === 'emoji' ? (
-          <span className="text-2xl opacity-100 filter blur-[0.5px] leading-none">
+          <span className="text-2xl opacity-100 leading-none">
             {wallet.icon}
           </span>
         ) : IconComponent ? (
-          <IconComponent size={120} strokeWidth={1.5} className="filter blur-[1px] opacity-100 text-white/20" />
+          <IconComponent size={120} strokeWidth={1.5} className="opacity-100 text-white/20" />
         ) : null}
       </div>
 
