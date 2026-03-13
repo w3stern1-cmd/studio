@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react'
@@ -152,15 +151,18 @@ export default function Home() {
     })
   }
 
-  const reorderWallet = (walletId: string, direction: 'up' | 'down') => {
+  const reorderWallet = (walletId: string, direction: 'forward' | 'backward') => {
     if (!firestore || !userId || !wallets) return
     
     const index = wallets.findIndex(w => w.id === walletId)
     if (index === -1) return
-    if (direction === 'up' && index === 0) return
-    if (direction === 'down' && index === wallets.length - 1) return
+    
+    // forward moves towards the user (higher index in the stack)
+    // backward moves away from the user (lower index in the stack)
+    if (direction === 'backward' && index === 0) return
+    if (direction === 'forward' && index === wallets.length - 1) return
 
-    const targetIndex = direction === 'up' ? index - 1 : index + 1
+    const targetIndex = direction === 'backward' ? index - 1 : index + 1
     const currentWallet = wallets[index]
     const otherWallet = wallets[targetIndex]
 

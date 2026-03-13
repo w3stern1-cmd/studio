@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react'
@@ -31,7 +30,7 @@ interface WalletsPageProps {
   wallets: Wallet[]
   onAddWallet: (wallet: Partial<Wallet>) => void
   onDeleteWallet: (id: string) => void
-  onReorderWallet?: (id: string, direction: 'up' | 'down') => void
+  onReorderWallet?: (id: string, direction: 'forward' | 'backward') => void
   appBackgroundColor?: string
   onBackdropColorChange?: (color: string) => void
   appTextColor?: 'white' | 'black'
@@ -149,7 +148,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
     }
   }
 
-  const handleReorder = (direction: 'up' | 'down') => {
+  const handleReorder = (direction: 'forward' | 'backward') => {
     if (activeWalletId && onReorderWallet) {
       onReorderWallet(activeWalletId, direction)
     }
@@ -411,20 +410,20 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
               <Button 
                 variant="ghost" 
                 className="h-12 rounded-2xl gap-2 font-bold bg-white/5 border border-white/10 text-white"
-                disabled={activeIndex === 0}
-                onClick={() => handleReorder('up')}
+                disabled={activeIndex === wallets.length - 1}
+                onClick={() => handleReorder('forward')}
               >
                 <ChevronUp size={18} />
-                Move Up
+                Move Forward
               </Button>
               <Button 
                 variant="ghost" 
                 className="h-12 rounded-2xl gap-2 font-bold bg-white/5 border border-white/10 text-white"
-                disabled={activeIndex === wallets.length - 1}
-                onClick={() => handleReorder('down')}
+                disabled={activeIndex === 0}
+                onClick={() => handleReorder('backward')}
               >
                 <ChevronDown size={18} />
-                Move Down
+                Move Backward
               </Button>
             </div>
             
