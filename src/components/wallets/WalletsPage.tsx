@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react'
@@ -13,7 +12,8 @@ import {
   Music, Gamepad2, Ghost, Key, Laptop, Map, Mic, Palette, 
   Pill, Rocket, Sailboat, Scissors, Shield, Shirt, Smile, 
   Speaker, Ticket, Train, TreePine, Tv, Watch, Zap, Umbrella,
-  Trophy, Target, Camera, Book, Bike, Beer, Apple, Wine
+  Trophy, Target, Camera, Book, Bike, Beer, Apple, Wine,
+  Smile as EmojiIcon, Shapes
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -23,6 +23,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { useAuth } from '@/firebase'
 import { signOut } from 'firebase/auth'
 import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
 interface WalletsPageProps {
@@ -86,6 +87,12 @@ const AVAILABLE_ICONS = [
   { name: 'Wine', icon: Wine },
 ]
 
+const COMMON_EMOJIS = [
+  '💰', '🏦', '💹', '💎', '💵', '💳', '🏠', '🚗', '🍔', '✈️',
+  '🛍️', '🎁', '📅', '💼', '💻', '🎮', '🎧', '⚽', '🏋️', '🧘',
+  '🎨', '🎬', '🐶', '🐱', '🍕', '☕', '🍷', '🍺', '🏔️', '🏖️'
+]
+
 export const WalletsPage: React.FC<WalletsPageProps> = ({ 
   wallets, 
   onAddWallet, 
@@ -102,7 +109,8 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
     name: '',
     goalAmount: '',
     color: '#7E70CC',
-    icon: 'Wallet'
+    icon: 'Wallet',
+    iconType: 'icon' as 'icon' | 'emoji'
   })
 
   const handleAdd = () => {
@@ -112,7 +120,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
       goalAmount: newWallet.goalAmount ? parseFloat(newWallet.goalAmount) : undefined
     })
     setIsAddOpen(false)
-    setNewWallet({ name: '', goalAmount: '', color: '#7E70CC', icon: 'Wallet' })
+    setNewWallet({ name: '', goalAmount: '', color: '#7E70CC', icon: 'Wallet', iconType: 'icon' })
   }
 
   const handleWalletClick = (id: string) => {
@@ -204,7 +212,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                 <Plus size={24} />
               </Button>
             </DialogTrigger>
-            <DialogContent className="apple-glass bg-black/80 text-white border-white/10 sm:max-w-[425px]">
+            <DialogContent className="apple-glass bg-black/80 text-white border-white/10 sm:max-w-[425px] max-h-[90vh] overflow-y-auto no-scrollbar">
               <DialogHeader>
                 <DialogTitle>New Wallet</DialogTitle>
               </DialogHeader>
@@ -232,25 +240,62 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                 </div>
                 
                 <div className="grid gap-4">
-                  <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Choose Icon</Label>
-                  <ScrollArea className="h-48 rounded-xl bg-white/5 border border-white/10 p-4">
-                    <div className="grid grid-cols-5 gap-3">
-                      {AVAILABLE_ICONS.map((item) => (
-                        <button
-                          key={item.name}
-                          type="button"
-                          onClick={() => setNewWallet({...newWallet, icon: item.name})}
-                          className={cn(
-                            "flex items-center justify-center h-12 rounded-xl transition-all",
-                            newWallet.icon === item.name ? "bg-accent text-white" : "bg-white/5 text-white/40 hover:bg-white/10"
-                          )}
-                          title={item.name}
-                        >
-                          <item.icon size={20} />
-                        </button>
-                      ))}
-                    </div>
-                  </ScrollArea>
+                  <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Choose Icon Style</Label>
+                  <Tabs 
+                    defaultValue="icon" 
+                    className="w-full"
+                    onValueChange={(v) => setNewWallet({...newWallet, iconType: v as 'icon' | 'emoji', icon: v === 'icon' ? 'Wallet' : '💰'})}
+                  >
+                    <TabsList className="grid grid-cols-2 bg-white/5 border border-white/10 h-10 p-1 mb-4">
+                      <TabsTrigger value="icon" className="rounded-lg text-[10px] uppercase font-bold tracking-widest data-[state=active]:bg-accent flex items-center gap-2">
+                        <Shapes size={14} /> Icons
+                      </TabsTrigger>
+                      <TabsTrigger value="emoji" className="rounded-lg text-[10px] uppercase font-bold tracking-widest data-[state=active]:bg-accent flex items-center gap-2">
+                        <EmojiIcon size={14} /> Emojis
+                      </TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="icon">
+                      <ScrollArea className="h-48 rounded-xl bg-white/5 border border-white/10 p-4">
+                        <div className="grid grid-cols-5 gap-3">
+                          {AVAILABLE_ICONS.map((item) => (
+                            <button
+                              key={item.name}
+                              type="button"
+                              onClick={() => setNewWallet({...newWallet, icon: item.name})}
+                              className={cn(
+                                "flex items-center justify-center h-12 rounded-xl transition-all",
+                                newWallet.icon === item.name ? "bg-accent text-white" : "bg-white/5 text-white/40 hover:bg-white/10"
+                              )}
+                              title={item.name}
+                            >
+                              <item.icon size={20} />
+                            </button>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    </TabsContent>
+                    
+                    <TabsContent value="emoji">
+                      <ScrollArea className="h-48 rounded-xl bg-white/5 border border-white/10 p-4">
+                        <div className="grid grid-cols-5 gap-3">
+                          {COMMON_EMOJIS.map((emoji) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={() => setNewWallet({...newWallet, icon: emoji})}
+                              className={cn(
+                                "flex items-center justify-center h-12 text-2xl rounded-xl transition-all",
+                                newWallet.icon === emoji ? "bg-accent scale-110" : "bg-white/5 hover:bg-white/10"
+                              )}
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    </TabsContent>
+                  </Tabs>
                 </div>
 
                 <div className="grid gap-2">

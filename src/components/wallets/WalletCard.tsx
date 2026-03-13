@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react'
@@ -24,8 +23,8 @@ export const WalletCard: React.FC<WalletCardProps> = ({
 }) => {
   const progress = wallet.goalAmount ? (wallet.balance / wallet.goalAmount) * 100 : 0
   
-  // Dynamically resolve the icon from lucide-react
-  const IconComponent = (Icons as any)[wallet.icon] || Icons.Wallet
+  // Dynamically resolve the icon from lucide-react if it's a built-in icon
+  const IconComponent = wallet.iconType === 'emoji' ? null : (Icons as any)[wallet.icon] || Icons.Wallet
   
   return (
     <div 
@@ -41,9 +40,15 @@ export const WalletCard: React.FC<WalletCardProps> = ({
         transform: isActive ? 'translateY(-20px)' : 'translateY(0)',
       }}
     >
-      {/* Large Background Icon - 100% opacity and Greyscale as requested */}
-      <div className="absolute top-0 right-0 p-8 opacity-100 select-none grayscale text-white/20">
-        <IconComponent size={120} strokeWidth={1.5} className="filter blur-[1px]" />
+      {/* Background Icon/Emoji */}
+      <div className="absolute top-0 right-0 p-8 select-none grayscale flex items-center justify-center">
+        {wallet.iconType === 'emoji' ? (
+          <span className="text-6xl opacity-100 filter blur-[0.5px] leading-none">
+            {wallet.icon}
+          </span>
+        ) : IconComponent ? (
+          <IconComponent size={120} strokeWidth={1.5} className="filter blur-[1px] opacity-100 text-white/20" />
+        ) : null}
       </div>
 
       <div className="p-8 h-full flex flex-col justify-between relative z-10">
@@ -54,7 +59,6 @@ export const WalletCard: React.FC<WalletCardProps> = ({
               €{wallet.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </p>
           </div>
-          {/* Small circular icon removed as requested */}
         </div>
 
         {wallet.goalAmount && (

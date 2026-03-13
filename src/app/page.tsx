@@ -82,7 +82,8 @@ export default function Home() {
       balance: walletData.balance || 0,
       goalAmount: walletData.goalAmount || null,
       color: walletData.color || '#7E70CC',
-      icon: walletData.icon || '💰',
+      icon: walletData.icon || 'Wallet',
+      iconType: walletData.iconType || 'icon',
       createdAt: serverTimestamp(),
       userId: userId
     }).catch(async () => {
