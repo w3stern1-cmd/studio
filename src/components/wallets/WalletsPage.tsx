@@ -1,14 +1,25 @@
+
 "use client"
 
 import React, { useState } from 'react'
 import { Wallet } from '@/lib/types'
 import { WalletCard } from './WalletCard'
 import { Button } from '@/components/ui/button'
-import { Plus, Settings2, Info, LogOut, Trash2, Moon, Sun, CreditCard, Coins, Banknote, PiggyBank, ShoppingBag, Heart, Home, Wallet as WalletIcon } from 'lucide-react'
+import { 
+  Plus, Settings2, Info, LogOut, Trash2, Moon, Sun, 
+  CreditCard, Coins, Banknote, PiggyBank, ShoppingBag, 
+  Heart, Home, Wallet as WalletIcon, Car, Plane, Coffee, 
+  Utensils, Smartphone, Gift, Briefcase, Wrench, GraduationCap, 
+  Music, Gamepad2, Ghost, Key, Laptop, Map, Mic, Palette, 
+  Pill, Rocket, Sailboat, Scissors, Shield, Shirt, Smile, 
+  Speaker, Ticket, Train, TreePine, Tv, Watch, Zap, Umbrella,
+  Trophy, Target, Camera, Book, Bike, Beer, Apple, Wine
+} from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { useAuth } from '@/firebase'
 import { signOut } from 'firebase/auth'
 import { Switch } from '@/components/ui/switch'
@@ -33,6 +44,46 @@ const AVAILABLE_ICONS = [
   { name: 'ShoppingBag', icon: ShoppingBag },
   { name: 'Heart', icon: Heart },
   { name: 'Home', icon: Home },
+  { name: 'Car', icon: Car },
+  { name: 'Plane', icon: Plane },
+  { name: 'Coffee', icon: Coffee },
+  { name: 'Utensils', icon: Utensils },
+  { name: 'Smartphone', icon: Smartphone },
+  { name: 'Gift', icon: Gift },
+  { name: 'Briefcase', icon: Briefcase },
+  { name: 'Wrench', icon: Wrench },
+  { name: 'GraduationCap', icon: GraduationCap },
+  { name: 'Music', icon: Music },
+  { name: 'Gamepad2', icon: Gamepad2 },
+  { name: 'Ghost', icon: Ghost },
+  { name: 'Key', icon: Key },
+  { name: 'Laptop', icon: Laptop },
+  { name: 'Map', icon: Map },
+  { name: 'Mic', icon: Mic },
+  { name: 'Palette', icon: Palette },
+  { name: 'Pill', icon: Pill },
+  { name: 'Rocket', icon: Rocket },
+  { name: 'Sailboat', icon: Sailboat },
+  { name: 'Scissors', icon: Scissors },
+  { name: 'Shield', icon: Shield },
+  { name: 'Shirt', icon: Shirt },
+  { name: 'Smile', icon: Smile },
+  { name: 'Speaker', icon: Speaker },
+  { name: 'Ticket', icon: Ticket },
+  { name: 'Train', icon: Train },
+  { name: 'TreePine', icon: TreePine },
+  { name: 'Tv', icon: Tv },
+  { name: 'Watch', icon: Watch },
+  { name: 'Zap', icon: Zap },
+  { name: 'Umbrella', icon: Umbrella },
+  { name: 'Trophy', icon: Trophy },
+  { name: 'Target', icon: Target },
+  { name: 'Camera', icon: Camera },
+  { name: 'Book', icon: Book },
+  { name: 'Bike', icon: Bike },
+  { name: 'Beer', icon: Beer },
+  { name: 'Apple', icon: Apple },
+  { name: 'Wine', icon: Wine },
 ]
 
 export const WalletsPage: React.FC<WalletsPageProps> = ({ 
@@ -92,7 +143,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
             </PopoverTrigger>
             <PopoverContent 
               className="w-64 apple-glass bg-black/90 border-white/10 text-white p-4"
-              onOpenAutoFocus={(e) => e.preventDefault()} // Prevent auto-opening color picker by blocking auto-focus
+              onOpenAutoFocus={(e) => e.preventDefault()}
             >
               <div className="space-y-6">
                 <h4 className="text-xs font-bold uppercase tracking-widest text-white/50">App Settings</h4>
@@ -182,20 +233,24 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                 
                 <div className="grid gap-4">
                   <Label className="text-xs uppercase font-bold tracking-widest text-white/50">Choose Icon</Label>
-                  <div className="grid grid-cols-4 gap-3">
-                    {AVAILABLE_ICONS.map((item) => (
-                      <button
-                        key={item.name}
-                        onClick={() => setNewWallet({...newWallet, icon: item.name})}
-                        className={cn(
-                          "flex items-center justify-center h-12 rounded-xl transition-all",
-                          newWallet.icon === item.name ? "bg-accent text-white" : "bg-white/5 text-white/40 hover:bg-white/10"
-                        )}
-                      >
-                        <item.icon size={20} />
-                      </button>
-                    ))}
-                  </div>
+                  <ScrollArea className="h-48 rounded-xl bg-white/5 border border-white/10 p-4">
+                    <div className="grid grid-cols-5 gap-3">
+                      {AVAILABLE_ICONS.map((item) => (
+                        <button
+                          key={item.name}
+                          type="button"
+                          onClick={() => setNewWallet({...newWallet, icon: item.name})}
+                          className={cn(
+                            "flex items-center justify-center h-12 rounded-xl transition-all",
+                            newWallet.icon === item.name ? "bg-accent text-white" : "bg-white/5 text-white/40 hover:bg-white/10"
+                          )}
+                          title={item.name}
+                        >
+                          <item.icon size={20} />
+                        </button>
+                      ))}
+                    </div>
+                  </ScrollArea>
                 </div>
 
                 <div className="grid gap-2">

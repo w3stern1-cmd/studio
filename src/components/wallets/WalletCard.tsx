@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react'
@@ -40,22 +41,20 @@ export const WalletCard: React.FC<WalletCardProps> = ({
         transform: isActive ? 'translateY(-20px)' : 'translateY(0)',
       }}
     >
-      {/* Icon Background - 100% opacity and Greyscale */}
+      {/* Large Background Icon - 100% opacity and Greyscale as requested */}
       <div className="absolute top-0 right-0 p-8 opacity-100 select-none grayscale text-white/20">
         <IconComponent size={120} strokeWidth={1.5} className="filter blur-[1px]" />
       </div>
 
       <div className="p-8 h-full flex flex-col justify-between relative z-10">
         <div className="flex justify-between items-start">
-          <div className="max-w-[70%]">
+          <div className="max-w-[85%]">
             <h3 className="text-[10px] font-black opacity-60 truncate tracking-[0.2em] uppercase mb-2">{wallet.name}</h3>
             <p className="text-4xl font-bold tracking-tighter">
               €{wallet.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </p>
           </div>
-          <div className="bg-white/10 p-2 rounded-2xl backdrop-blur-md grayscale">
-             <IconComponent size={24} strokeWidth={2.5} />
-          </div>
+          {/* Small circular icon removed as requested */}
         </div>
 
         {wallet.goalAmount && (
