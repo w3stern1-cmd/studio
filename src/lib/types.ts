@@ -34,7 +34,7 @@ export type Transaction = {
 
 export type UserProfile = {
   id: string;
-  backdropColor?: string;
+  appBackgroundColor?: string;
   appTextColor?: 'white' | 'black';
   appAccentColor?: string;
 };

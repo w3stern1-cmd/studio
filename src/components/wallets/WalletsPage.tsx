@@ -31,7 +31,7 @@ interface WalletsPageProps {
   onAddWallet: (wallet: Partial<Wallet>) => void
   onDeleteWallet: (id: string) => void
   onReorderWallet?: (id: string, direction: 'up' | 'down') => void
-  backdropColor?: string
+  appBackgroundColor?: string
   onBackdropColorChange?: (color: string) => void
   appTextColor?: 'white' | 'black'
   onTextColorChange?: (color: 'white' | 'black') => void
@@ -101,7 +101,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
   onAddWallet, 
   onDeleteWallet,
   onReorderWallet,
-  backdropColor = '#26222B',
+  appBackgroundColor = '#26222B',
   onBackdropColorChange,
   appTextColor = 'white',
   onTextColorChange,
@@ -183,7 +183,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                     <div className="flex gap-2 items-center">
                       <input 
                         type="color" 
-                        value={backdropColor} 
+                        value={appBackgroundColor} 
                         onChange={(e) => onBackdropColorChange?.(e.target.value)}
                         className="h-10 w-full rounded-xl bg-transparent border-none cursor-pointer outline-none"
                       />

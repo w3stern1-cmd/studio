@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react'
@@ -71,14 +70,14 @@ export default function Home() {
   }, [firestore, userId])
   const { data: profile } = useDoc<UserProfile>(profileRef)
 
-  const [backdropColor, setBackdropColor] = useState('#26222B')
+  const [appBackgroundColor, setAppBackgroundColor] = useState('#26222B')
   const [appTextColor, setAppTextColor] = useState<'white' | 'black'>('white')
   const [appAccentColor, setAppAccentColor] = useState('#7E70CC')
 
   // Sync preferences from Firestore
   useEffect(() => {
-    if (profile?.backdropColor) {
-      setBackdropColor(profile.backdropColor)
+    if (profile?.appBackgroundColor) {
+      setAppBackgroundColor(profile.appBackgroundColor)
     }
     if (profile?.appTextColor) {
       setAppTextColor(profile.appTextColor)
@@ -95,7 +94,7 @@ export default function Home() {
   const handlePreferenceChange = (updates: Partial<UserProfile>) => {
     if (!firestore || !userId) return
     
-    if (updates.backdropColor) setBackdropColor(updates.backdropColor)
+    if (updates.appBackgroundColor) setAppBackgroundColor(updates.appBackgroundColor)
     if (updates.appTextColor) setAppTextColor(updates.appTextColor)
     if (updates.appAccentColor) {
       setAppAccentColor(updates.appAccentColor)
@@ -272,7 +271,7 @@ export default function Home() {
       {/* Outer background for desktop views */}
       <div className="fixed inset-0 pointer-events-none bg-gradient-to-tr from-[#1A1820] to-[#0D0C10]" />
       
-      {/* iPhone 15 Pro Max Ratio Container (approx 430px wide, 932px tall effectively) */}
+      {/* iPhone 15 Pro Max Ratio Container (approx 430px wide) */}
       <div className={cn(
         "relative w-full max-w-[430px] h-full md:h-[92vh] flex flex-col overflow-hidden transition-all duration-300 md:rounded-[3.5rem] md:shadow-[0_0_80px_rgba(0,0,0,0.6)] md:border-[12px] md:border-[#1E1C24] md:my-auto",
         appTextColor === 'white' ? "text-white" : "text-black"
@@ -280,7 +279,7 @@ export default function Home() {
         {/* Dynamic App Background */}
         <div 
           className="absolute inset-0 -z-10 transition-colors duration-1000 ease-in-out" 
-          style={{ backgroundColor: backdropColor }} 
+          style={{ backgroundColor: appBackgroundColor }} 
         />
         <div className="absolute top-0 left-0 right-0 h-[50%] bg-gradient-to-b from-white/10 to-transparent -z-10 blur-3xl opacity-50" />
         
@@ -292,8 +291,8 @@ export default function Home() {
               onAddWallet={addWallet} 
               onDeleteWallet={deleteWallet}
               onReorderWallet={reorderWallet}
-              backdropColor={backdropColor}
-              onBackdropColorChange={(c) => handlePreferenceChange({ backdropColor: c })}
+              appBackgroundColor={appBackgroundColor}
+              onBackdropColorChange={(c) => handlePreferenceChange({ appBackgroundColor: c })}
               appTextColor={appTextColor}
               onTextColorChange={(t) => handlePreferenceChange({ appTextColor: t })}
               appAccentColor={appAccentColor}
