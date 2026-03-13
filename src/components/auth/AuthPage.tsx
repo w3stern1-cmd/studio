@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react'
@@ -33,7 +34,7 @@ export const AuthPage = () => {
           <div className="mx-auto h-16 w-16 bg-accent rounded-3xl flex items-center justify-center mb-6 shadow-xl shadow-accent/20">
             <WalletIcon size={32} className="text-white" />
           </div>
-          <CardTitle className="text-3xl font-bold tracking-tight text-white mb-2">AuraFlow</CardTitle>
+          <CardTitle className="text-3xl font-bold tracking-tight text-white mb-2">Geldjes</CardTitle>
           <CardDescription className="text-white/50">
             {isLogin ? 'Welcome back to your finances' : 'Start your financial journey'}
           </CardDescription>

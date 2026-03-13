@@ -1,15 +1,16 @@
+
 import type {Metadata, Viewport} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { FirebaseClientProvider } from "@/firebase/client-provider"
 
 export const metadata: Metadata = {
-  title: 'AuraFlow - Personal Finance Wallet',
+  title: 'Geldjes - Personal Finance Wallet',
   description: 'Manage your finances with Apple Wallet style aesthetics.',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'AuraFlow',
+    title: 'Geldjes',
   },
   icons: {
     apple: [
