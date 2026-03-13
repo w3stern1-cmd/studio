@@ -43,7 +43,7 @@ export const WalletCard: React.FC<WalletCardProps> = ({
       {/* Background Icon/Emoji */}
       <div className="absolute top-0 right-0 p-8 select-none grayscale flex items-center justify-center">
         {wallet.iconType === 'emoji' ? (
-          <span className="text-6xl opacity-100 filter blur-[0.5px] leading-none">
+          <span className="text-5xl opacity-100 filter blur-[0.5px] leading-none">
             {wallet.icon}
           </span>
         ) : IconComponent ? (
@@ -55,7 +55,7 @@ export const WalletCard: React.FC<WalletCardProps> = ({
         <div className="flex justify-between items-start">
           <div className="max-w-[85%]">
             <h3 className="text-[10px] font-black opacity-60 truncate tracking-[0.2em] uppercase mb-2">{wallet.name}</h3>
-            <p className="text-4xl font-bold tracking-tighter">
+            <p className="text-3xl font-bold tracking-tighter">
               €{wallet.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </p>
           </div>
