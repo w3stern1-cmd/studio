@@ -10,7 +10,7 @@ export function FirebaseClientProvider({
 }: {
   children: React.ReactNode;
 }) {
-  // Initialize Firebase once on the client side
+  // Initialize Firebase once on the client side to avoid server-side execution errors
   const { firebaseApp, firestore, auth } = useMemo(() => initializeFirebase(), []);
 
   return (

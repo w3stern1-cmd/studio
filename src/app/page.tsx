@@ -1,66 +1,131 @@
 "use client"
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Navigation } from '@/components/Navigation'
 import { WalletsPage } from '@/components/wallets/WalletsPage'
 import { InsightsPage } from '@/components/insights/InsightsPage'
 import { TransactionsPage } from '@/components/transactions/TransactionsPage'
 import { Wallet, Transaction } from '@/lib/types'
+import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase'
+import { collection, doc, setDoc, addDoc, serverTimestamp, query, orderBy } from 'firebase/firestore'
+import { errorEmitter } from '@/firebase/error-emitter'
+import { FirestorePermissionError } from '@/firebase/errors'
 
 type NavPage = 'wallets' | 'insights' | 'transactions'
 
 export default function Home() {
   const [activePage, setActivePage] = useState<NavPage>('wallets')
-  const [backdropColor, setBackdropColor] = useState('#26222B')
+  const firestore = useFirestore()
   
-  // Local state for demonstration (reverted from Firebase)
-  const [wallets, setWallets] = useState<Wallet[]>([
-    { id: '1', name: 'Main Savings', balance: 12450.80, goalAmount: 20000, color: '#7E70CC', icon: '💰' },
-    { id: '2', name: 'Daily Expenses', balance: 840.50, color: '#2673DE', icon: '☕️' },
-    { id: '3', name: 'Travel Fund', balance: 3200.00, goalAmount: 5000, color: '#FF9500', icon: '✈️' },
-  ])
+  // Use a stable dummy user ID for this prototype session
+  const userId = 'prototype-user-123'
 
-  const [transactions, setTransactions] = useState<Transaction[]>([
-    { id: 't1', type: 'expense', amount: 4.50, description: 'Starbucks Coffee', date: '2024-03-20', isRecurring: false, walletAllocations: [{ walletId: '2', amount: 4.50 }] },
-    { id: 't2', type: 'income', amount: 2500.00, description: 'Monthly Salary', date: '2024-03-01', isRecurring: true, frequency: 'monthly', walletAllocations: [{ walletId: '1', amount: 2500.00 }] },
-  ])
+  // Fetch Wallets
+  const walletsQuery = useMemoFirebase(() => {
+    if (!firestore) return null
+    return collection(firestore, 'users', userId, 'wallets')
+  }, [firestore])
+  const { data: wallets } = useCollection<Wallet>(walletsQuery)
+
+  // Fetch Transactions
+  const transactionsQuery = useMemoFirebase(() => {
+    if (!firestore) return null
+    return query(collection(firestore, 'users', userId, 'transactions'), orderBy('date', 'desc'))
+  }, [firestore])
+  const { data: transactions } = useCollection<Transaction>(transactionsQuery)
+
+  // Fetch User Profile (Backdrop Color)
+  const profileRef = useMemoFirebase(() => {
+    if (!firestore) return null
+    return doc(firestore, 'users', userId)
+  }, [firestore])
+  const { data: profile } = useDoc<any>(profileRef)
+
+  const [backdropColor, setBackdropColor] = useState('#26222B')
+
+  // Sync backdrop color from Firestore
+  useEffect(() => {
+    if (profile?.backdropColor) {
+      setBackdropColor(profile.backdropColor)
+    }
+  }, [profile])
+
+  const handleBackdropColorChange = (color: string) => {
+    setBackdropColor(color)
+    if (!firestore) return
+    
+    const userRef = doc(firestore, 'users', userId)
+    setDoc(userRef, { backdropColor: color }, { merge: true })
+      .catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: userRef.path,
+          operation: 'update',
+          requestResourceData: { backdropColor: color }
+        }))
+      })
+  }
 
   const addWallet = (walletData: Partial<Wallet>) => {
-    const newWallet: Wallet = {
-      id: Math.random().toString(36).substr(2, 9),
+    if (!firestore) return
+    
+    const walletsRef = collection(firestore, 'users', userId, 'wallets')
+    addDoc(walletsRef, {
       name: walletData.name || 'New Wallet',
       balance: walletData.balance || 0,
-      goalAmount: walletData.goalAmount,
+      goalAmount: walletData.goalAmount || null,
       color: walletData.color || '#7E70CC',
       icon: walletData.icon || '💰',
-    }
-    setWallets([...wallets, newWallet])
+      createdAt: serverTimestamp()
+    }).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: walletsRef.path,
+        operation: 'create',
+        requestResourceData: walletData
+      }))
+    })
   }
 
   const addTransaction = (txData: Partial<Transaction>) => {
-    const newTx: Transaction = {
-      id: Math.random().toString(36).substr(2, 9),
+    if (!firestore) return
+
+    const txsRef = collection(firestore, 'users', userId, 'transactions')
+    const newTx = {
       type: txData.type || 'expense',
       amount: txData.amount || 0,
       description: txData.description || 'Untitled',
       date: txData.date || new Date().toISOString().split('T')[0],
       isRecurring: txData.isRecurring || false,
-      frequency: txData.frequency,
-      walletAllocations: txData.walletAllocations || []
+      frequency: txData.frequency || 'one-time',
+      walletAllocations: txData.walletAllocations || [],
+      createdAt: serverTimestamp()
     }
-    
-    setTransactions([newTx, ...transactions])
 
-    // Update local balances
-    const updatedWallets = wallets.map(wallet => {
-      const allocation = newTx.walletAllocations.find(a => a.walletId === wallet.id)
-      if (allocation) {
-        const change = newTx.type === 'income' ? allocation.amount : -allocation.amount
-        return { ...wallet, balance: wallet.balance + change }
-      }
-      return wallet
+    addDoc(txsRef, newTx).catch(async () => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: txsRef.path,
+        operation: 'create',
+        requestResourceData: newTx
+      }))
     })
-    setWallets(updatedWallets)
+
+    // Update wallet balances in Firestore
+    newTx.walletAllocations.forEach(allocation => {
+      const wallet = wallets.find(w => w.id === allocation.walletId)
+      if (wallet) {
+        const change = newTx.type === 'income' ? allocation.amount : -allocation.amount
+        const newBalance = wallet.balance + change
+        const walletRef = doc(firestore, 'users', userId, 'wallets', wallet.id)
+        
+        setDoc(walletRef, { balance: newBalance }, { merge: true })
+          .catch(async () => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: walletRef.path,
+              operation: 'update',
+              requestResourceData: { balance: newBalance }
+            }))
+          })
+      }
+    })
   }
 
   return (
@@ -79,7 +144,7 @@ export default function Home() {
             wallets={wallets} 
             onAddWallet={addWallet} 
             backdropColor={backdropColor}
-            onBackdropColorChange={setBackdropColor}
+            onBackdropColorChange={handleBackdropColorChange}
           />
         )}
         {activePage === 'insights' && <InsightsPage wallets={wallets} transactions={transactions} />}

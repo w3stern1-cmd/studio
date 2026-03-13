@@ -36,7 +36,7 @@ export const WalletCard: React.FC<WalletCardProps> = ({
         transform: isActive ? 'translateY(-20px) scale(1.02)' : 'translateY(0) scale(1)',
       }}
     >
-      <div className="absolute top-0 right-0 p-6 opacity-60 select-none">
+      <div className="absolute top-0 right-0 p-6 opacity-50 select-none">
         <div className="text-7xl">{wallet.icon}</div>
       </div>
 
@@ -67,6 +67,7 @@ export const WalletCard: React.FC<WalletCardProps> = ({
 function adjustColor(color: string, amount: number) {
   const clamp = (val: number) => Math.min(Math.max(val, 0), 255)
   const hex = color.replace("#", "")
+  if (!hex || hex.length !== 6) return color
   const num = parseInt(hex, 16)
   const r = clamp((num >> 16) + amount)
   const g = clamp(((num >> 8) & 0x00FF) + amount)
