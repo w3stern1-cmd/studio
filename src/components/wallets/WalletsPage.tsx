@@ -4,11 +4,13 @@ import React, { useState } from 'react'
 import { Wallet } from '@/lib/types'
 import { WalletCard } from './WalletCard'
 import { Button } from '@/components/ui/button'
-import { Plus, Settings2, Info } from 'lucide-react'
+import { Plus, Settings2, Info, LogOut } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useAuth } from '@/firebase'
+import { signOut } from 'firebase/auth'
 
 interface WalletsPageProps {
   wallets: Wallet[]
@@ -25,6 +27,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
 }) => {
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null)
+  const auth = useAuth()
   const [newWallet, setNewWallet] = useState({
     name: '',
     goalAmount: '',
@@ -46,6 +49,10 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
     setActiveWalletId(activeWalletId === id ? null : id)
   }
 
+  const handleSignOut = () => {
+    signOut(auth)
+  }
+
   return (
     <div className="flex flex-col h-full animate-fade-in relative">
       <header className="px-6 pt-12 pb-2 flex justify-between items-center z-20">
@@ -58,8 +65,9 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-64 apple-glass bg-black/90 border-white/10 text-white p-4">
-              <div className="space-y-4">
-                <h4 className="text-xs font-bold uppercase tracking-widest text-white/50 mb-4">Appearance Settings</h4>
+              <div className="space-y-6">
+                <h4 className="text-xs font-bold uppercase tracking-widest text-white/50">App Settings</h4>
+                
                 <div className="grid gap-2">
                   <Label className="text-xs font-medium text-white/70">Backdrop Color</Label>
                   <div className="flex gap-2 items-center">
@@ -78,6 +86,18 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                       Reset
                     </Button>
                   </div>
+                </div>
+
+                <div className="pt-4 border-t border-white/10">
+                  <Button 
+                    variant="destructive" 
+                    size="sm" 
+                    onClick={handleSignOut}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl"
+                  >
+                    <LogOut size={16} />
+                    Sign Out
+                  </Button>
                 </div>
               </div>
             </PopoverContent>
@@ -135,7 +155,7 @@ export const WalletsPage: React.FC<WalletsPageProps> = ({
                     />
                   </div>
                 </div>
-                <Button onClick={handleAdd} className="mt-4 bg-accent text-white">Create Wallet</Button>
+                <Button onClick={handleAdd} className="mt-4 bg-accent text-white h-12 rounded-2xl">Create Wallet</Button>
               </div>
             </DialogContent>
           </Dialog>

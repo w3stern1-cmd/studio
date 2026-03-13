@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react'
@@ -6,8 +5,9 @@ import { Navigation } from '@/components/Navigation'
 import { WalletsPage } from '@/components/wallets/WalletsPage'
 import { InsightsPage } from '@/components/insights/InsightsPage'
 import { TransactionsPage } from '@/components/transactions/TransactionsPage'
+import { AuthPage } from '@/components/auth/AuthPage'
 import { Wallet, Transaction } from '@/lib/types'
-import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase'
+import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase'
 import { collection, doc, setDoc, addDoc, serverTimestamp, query, orderBy } from 'firebase/firestore'
 import { errorEmitter } from '@/firebase/error-emitter'
 import { FirestorePermissionError } from '@/firebase/errors'
@@ -16,28 +16,28 @@ type NavPage = 'wallets' | 'insights' | 'transactions'
 
 export default function Home() {
   const [activePage, setActivePage] = useState<NavPage>('wallets')
+  const { user, isUserLoading } = useUser()
   const firestore = useFirestore()
   
-  // A consistent ID for persistence in this prototype
-  const userId = 'prototype-aura-user-001'
+  const userId = user?.uid
 
   // Fetch Wallets with real-time sync
   const walletsQuery = useMemoFirebase(() => {
-    if (!firestore) return null
+    if (!firestore || !userId) return null
     return collection(firestore, 'users', userId, 'wallets')
   }, [firestore, userId])
   const { data: wallets } = useCollection<Wallet>(walletsQuery)
 
   // Fetch Transactions sorted by date
   const transactionsQuery = useMemoFirebase(() => {
-    if (!firestore) return null
+    if (!firestore || !userId) return null
     return query(collection(firestore, 'users', userId, 'transactions'), orderBy('date', 'desc'))
   }, [firestore, userId])
   const { data: transactions } = useCollection<Transaction>(transactionsQuery)
 
   // Fetch User Profile for backdrop color persistence
   const profileRef = useMemoFirebase(() => {
-    if (!firestore) return null
+    if (!firestore || !userId) return null
     return doc(firestore, 'users', userId)
   }, [firestore, userId])
   const { data: profile } = useDoc<any>(profileRef)
@@ -52,8 +52,8 @@ export default function Home() {
   }, [profile])
 
   const handleBackdropColorChange = (color: string) => {
+    if (!firestore || !userId) return
     setBackdropColor(color)
-    if (!firestore) return
     
     const userRef = doc(firestore, 'users', userId)
     setDoc(userRef, { backdropColor: color }, { merge: true })
@@ -67,7 +67,7 @@ export default function Home() {
   }
 
   const addWallet = (walletData: Partial<Wallet>) => {
-    if (!firestore) return
+    if (!firestore || !userId) return
     
     const walletsRef = collection(firestore, 'users', userId, 'wallets')
     addDoc(walletsRef, {
@@ -76,7 +76,8 @@ export default function Home() {
       goalAmount: walletData.goalAmount || null,
       color: walletData.color || '#7E70CC',
       icon: walletData.icon || '💰',
-      createdAt: serverTimestamp()
+      createdAt: serverTimestamp(),
+      userId: userId
     }).catch(async () => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: walletsRef.path,
@@ -87,7 +88,7 @@ export default function Home() {
   }
 
   const addTransaction = (txData: Partial<Transaction>) => {
-    if (!firestore) return
+    if (!firestore || !userId || !wallets) return
 
     const txsRef = collection(firestore, 'users', userId, 'transactions')
     const newTx = {
@@ -98,7 +99,8 @@ export default function Home() {
       isRecurring: txData.isRecurring || false,
       frequency: txData.frequency || 'one-time',
       walletAllocations: txData.walletAllocations || [],
-      createdAt: serverTimestamp()
+      createdAt: serverTimestamp(),
+      userId: userId
     }
 
     addDoc(txsRef, newTx).catch(async () => {
@@ -129,9 +131,23 @@ export default function Home() {
     })
   }
 
+  if (isUserLoading) {
+    return (
+      <div className="h-full flex items-center justify-center bg-[#26222B]">
+        <div className="animate-pulse flex flex-col items-center gap-4">
+          <div className="h-16 w-16 bg-white/10 rounded-full" />
+          <div className="h-4 w-24 bg-white/10 rounded-full" />
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <AuthPage />
+  }
+
   return (
     <div className="relative h-full flex flex-col max-w-lg mx-auto overflow-hidden">
-      {/* Persistent Dynamic Background */}
       <div 
         className="fixed inset-0 -z-10 transition-colors duration-1000 ease-in-out" 
         style={{ backgroundColor: backdropColor }} 
@@ -141,17 +157,17 @@ export default function Home() {
       <div className="flex-1 overflow-hidden relative">
         {activePage === 'wallets' && (
           <WalletsPage 
-            wallets={wallets} 
+            wallets={wallets || []} 
             onAddWallet={addWallet} 
             backdropColor={backdropColor}
             onBackdropColorChange={handleBackdropColorChange}
           />
         )}
-        {activePage === 'insights' && <InsightsPage wallets={wallets} transactions={transactions} />}
+        {activePage === 'insights' && <InsightsPage wallets={wallets || []} transactions={transactions || []} />}
         {activePage === 'transactions' && (
           <TransactionsPage 
-            wallets={wallets} 
-            transactions={transactions} 
+            wallets={wallets || []} 
+            transactions={transactions || []} 
             onAddTransaction={addTransaction} 
           />
         )}
